@@ -19,7 +19,10 @@ small{color:#aaa}
 button{background:#FF7900;color:#101014;border:0;border-radius:12px;padding:15px;width:100%;font-size:16px;font-weight:bold;margin-top:12px;cursor:pointer}
 button:disabled{opacity:.5}
 .secondary{background:#292930;color:white}
+input{width:100%;padding:15px;margin-top:12px;border:1px solid #444;border-radius:12px;background:#101014;color:white;font-size:16px}
 footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
+#message{color:#FF7900;text-align:center}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -27,24 +30,34 @@ footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
 <header>
 <h1>LOISTE</h1>
 <small>LOYALTY SYSTEM</small>
-<button class="secondary" onclick="language()">English / العربية</button>
+<button class="secondary" id="lang">English / العربية</button>
 </header>
 
+<section class="card" id="login">
+<h2 id="loginTitle">تسجيل دخول الموظف</h2>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Email" autocomplete="username" required>
+<input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+<button id="loginButton" type="submit">دخول</button>
+</form>
+</section>
+
+<section id="dashboard" hidden>
 <section class="card">
 <small>FLAME BURGER</small>
 <h2 id="welcome">أهلاً بك</h2>
-<p>Demo Customer</p>
+<p id="customer">Demo Customer</p>
 
 <div class="points">
-<span id="pointsLabel">رصيد نقاطك</span>
-<strong id="points">0</strong>
+<span id="pointsLabel">رصيد النقاط</span>
+<strong id="points">—</strong>
 <span>LOYALTY POINTS</span>
 </div>
 
 <div class="stats">
 <div class="stat">
 <small id="visitsLabel">عدد الزيارات</small>
-<h2 id="visits">0</h2>
+<h2 id="visits">—</h2>
 </div>
 <div class="stat">
 <small id="lastLabel">آخر زيارة</small>
@@ -53,63 +66,195 @@ footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
 </div>
 </section>
 
-<button id="staffButton" class="secondary" onclick="toggleStaff()">واجهة الموظف التجريبية</button>
-
-<section class="card" id="staff" hidden>
+<section class="card">
 <h2 id="staffTitle">واجهة الموظف</h2>
-<p>Demo Customer</p>
-<button id="award" onclick="addVisit()">تسجيل زيارة +10 نقاط</button>
-<p id="message" role="status"></p>
+<button id="award" disabled>تسجيل زيارة +10 نقاط</button>
+<button id="logout" class="secondary">تسجيل الخروج</button>
+</section>
 </section>
 
-<footer id="footer">نسخة تجريبية غير مرتبطة بقاعدة البيانات</footer>
+<p id="message" role="status"></p>
 <footer>POWERED BY LOISTE</footer>
 </main>
 
-<script>
-let points=0,visits=0,english=false;
-let lastVisit=null;
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+
+import {
+getAuth,
+signInWithEmailAndPassword,
+onAuthStateChanged,
+signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+import {
+getFirestore,
+doc,
+onSnapshot,
+updateDoc,
+increment,
+serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyBYb-fDKcIsWJS75S-H6Dwh5PJ6U_kynw0",
+authDomain: "loiste-demo.firebaseapp.com",
+projectId: "loiste-demo",
+storageBucket: "loiste-demo.firebasestorage.app",
+messagingSenderId: "976686111197",
+appId: "1:976686111197:web:52133cc105235b9474fe34",
+measurementId: "G-7MSMQNKRL6"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const staffUID="0My1w9r3L1Wq5g6P10RyQWdKhkG3";
+
+const customerRef=doc(db,"restaurants","flame-burger","customers","demo-customer");
+
 const el=id=>document.getElementById(id);
+let english=false;
+let unsubscribe=null;
+let lastVisit=null;
+let ready=false;
+let busy=false;
 
-function toggleStaff(){
- el('staff').hidden=!el('staff').hidden;
-}
-
-function addVisit(){
- if(el('award').disabled)return;
- points+=10;
- visits++;
- lastVisit=new Date();
- el('points').textContent=points;
- el('visits').textContent=visits;
- el('award').disabled=true;
- render();
-}
-
-function language(){
- english=!english;
- render();
+function msg(ar,en){
+el("message").textContent=english?en:ar;
 }
 
 function render(){
- document.documentElement.lang=english?'en':'ar';
- document.documentElement.dir=english?'ltr':'rtl';
- const labels={
- welcome:['أهلاً بك','Welcome'],
- pointsLabel:['رصيد نقاطك','Your points'],
- visitsLabel:['عدد الزيارات','Total visits'],
- lastLabel:['آخر زيارة','Last visit'],
- staffButton:['واجهة الموظف التجريبية','Demo staff dashboard'],
- staffTitle:['واجهة الموظف','Staff dashboard'],
- award:['تسجيل زيارة +10 نقاط','Record visit +10 points'],
- footer:['نسخة تجريبية غير مرتبطة بقاعدة البيانات','Demo — database not connected']
- };
- Object.keys(labels).forEach(id=>{
- el(id).textContent=labels[id][english?1:0];
- });
- el('last').textContent=lastVisit?lastVisit.toLocaleDateString(english?'en-GB':'ar'):'—';
- el('message').textContent=visits?(english?'Demo visit recorded':'تم تسجيل الزيارة التجريبية'):'';
+document.documentElement.lang=english?"en":"ar";
+document.documentElement.dir=english?"ltr":"rtl";
+
+const labels={
+loginTitle:["تسجيل دخول الموظف","Staff login"],
+loginButton:["دخول","Sign in"],
+welcome:["أهلاً بك","Welcome"],
+pointsLabel:["رصيد النقاط","Loyalty points"],
+visitsLabel:["عدد الزيارات","Total visits"],
+lastLabel:["آخر زيارة","Last visit"],
+staffTitle:["واجهة الموظف","Staff dashboard"],
+award:["تسجيل زيارة +10 نقاط","Record visit +10 points"],
+logout:["تسجيل الخروج","Sign out"]
+};
+
+Object.keys(labels).forEach(id=>{
+el(id).textContent=labels[id][english?1:0];
+});
+
+el("last").textContent=lastVisit?
+lastVisit.toLocaleDateString(english?"en-GB":"ar"):"—";
 }
+
+el("lang").onclick=()=>{
+english=!english;
+render();
+};
+
+el("loginForm").onsubmit=async e=>{
+e.preventDefault();
+el("loginButton").disabled=true;
+try{
+await signInWithEmailAndPassword(
+auth,
+el("email").value.trim(),
+el("password").value
+);
+el("password").value="";
+}catch(error){
+msg("تعذر تسجيل الدخول","Sign-in failed");
+}finally{
+el("loginButton").disabled=false;
+}
+};
+
+onAuthStateChanged(auth,user=>{
+if(unsubscribe){
+unsubscribe();
+unsubscribe=null;
+}
+
+ready=false;
+el("award").disabled=true;
+el("dashboard").hidden=true;
+el("login").hidden=false;
+el("points").textContent="—";
+el("visits").textContent="—";
+lastVisit=null;
+render();
+
+if(!user)return;
+
+if(user.uid!==staffUID){
+signOut(auth);
+msg("الحساب غير مخول","Unauthorized account");
+return;
+}
+
+el("login").hidden=true;
+el("dashboard").hidden=false;
+msg("جاري تحميل البيانات","Loading data");
+
+unsubscribe=onSnapshot(customerRef,snapshot=>{
+if(!snapshot.exists()){
+ready=false;
+el("award").disabled=true;
+msg("الزبون غير موجود","Customer not found");
+return;
+}
+
+const data=snapshot.data();
+el("customer").textContent=data.name;
+el("points").textContent=data.points;
+el("visits").textContent=data.visits;
+lastVisit=data.lastVisit?.toDate?.()||null;
+
+ready=true;
+el("award").disabled=busy;
+render();
+},error=>{
+ready=false;
+el("award").disabled=true;
+msg("تعذر قراءة البيانات","Database access failed");
+});
+});
+
+el("award").onclick=async()=>{
+if(busy||!ready||auth.currentUser?.uid!==staffUID)return;
+
+busy=true;
+el("award").disabled=true;
+
+try{
+await updateDoc(customerRef,{
+points:increment(10),
+visits:increment(1),
+lastVisit:serverTimestamp()
+});
+
+msg("تم تسجيل الزيارة وإضافة 10 نقاط","Visit recorded. 10 points added.");
+
+}catch(error){
+msg("تعذر تسجيل الزيارة","Could not record visit");
+}finally{
+busy=false;
+el("award").disabled=!ready;
+}
+};
+
+el("logout").onclick=async()=>{
+try{
+await signOut(auth);
+msg("تم تسجيل الخروج","Signed out");
+}catch(error){
+msg("تعذر تسجيل الخروج","Sign-out failed");
+}
+};
+
+render();
 </script>
 </body>
 </html>
