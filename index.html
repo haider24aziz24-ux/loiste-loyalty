@@ -5,6 +5,525 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <title>LOISTE LOYALTY V4</title>
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#101014">
+
+<script type="module">
+import {getApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getFirestore,doc,onSnapshot} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {getMessaging,isSupported,getToken,deleteToken,onMessage} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging.js";
+
+const VAPID="BOO-AVJTITw3YjFYdYmoMzBaVH9f1fmAWeM2WHJXMBt8IZ8_9DKv6VsrIN6A8mzLJvDNnt2HRFshtm8o9YwZ6mk";
+const STORE="loiste-push-test-v1";
+const rawRid=new URLSearchParams(location.search).get("r")||"flame-burger";
+const restaurant=/^[a-z0-9][a-z0-9-]{0,62}$/.test(rawRid)?rawRid:"flame-burger";
+
+function boot(){
+
+const view=document.getElementById("customerView");
+
+if(!view||document.getElementById("pushPanel"))return;
+
+const panel=document.createElement("section");
+
+panel.className="card";
+panel.id="pushPanel";
+
+panel.innerHTML=`
+<h2 id="pushHeading"></h2>
+<p class="muted" id="pushHint"></p>
+<button class="full" id="pushEnable" type="button" disabled></button>
+<button class="secondary full" style="margin-top:10px" id="pushDisable" type="button" disabled></button>
+<button class="outline full" style="margin-top:10px" id="pushCopy" type="button" hidden></button>
+<p class="muted" role="status" id="pushStatus" style="margin-top:12px"></p>
+`;
+
+view.append(panel);
+
+const el=id=>document.getElementById(id);
+const tr=(ar,en)=>document.documentElement.lang==="en"?en:ar;
+
+const app=getApp();
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+let messaging=null;
+let registration=null;
+let currentToken="";
+let uid=null;
+let allowed=false;
+let busy=false;
+let linkStop=null;
+let customerStop=null;
+let authGeneration=0;
+let state=["",""];
+let supported=false;
+let loaded=false;
+let ready=false;
+let cleanupFailed=false;
+
+function marker(){
+try{
+return JSON.parse(localStorage.getItem(STORE)||"null");
+}catch{
+return null;
+}
+}
+
+function matches(){
+const m=marker();
+return !!m&&m.uid===uid&&m.restaurant===restaurant;
+}
+
+function say(ar,en){
+state=[ar,en];
+render();
+}
+
+function render(){
+
+el("pushHeading").textContent=tr(
+"إشعارات الهاتف",
+"Phone notifications"
+);
+
+el("pushHint").textContent=tr(
+"فعّل العروض أولاً. على الآيفون أضف LOISTE للشاشة الرئيسية وافتحه من الأيقونة. الإشعارات اختيارية.",
+"Enable offers first. On iPhone, add LOISTE to the Home Screen and open its icon. Notifications are optional."
+);
+
+el("pushEnable").textContent=tr(
+"تفعيل إشعارات الهاتف",
+"Enable phone notifications"
+);
+
+el("pushDisable").textContent=tr(
+"إلغاء إشعارات الهاتف",
+"Disable phone notifications"
+);
+
+el("pushCopy").textContent=tr(
+"نسخ رمز جهاز الاختبار",
+"Copy test device token"
+);
+
+el("pushEnable").disabled=
+!supported||!ready||!allowed||busy||!!currentToken||!!marker()||cleanupFailed;
+
+el("pushDisable").disabled=
+busy||!supported||(!marker()&&!cleanupFailed);
+
+el("pushCopy").hidden=
+!currentToken||!allowed||!matches();
+
+el("pushStatus").textContent=tr(...state);
+
+}
+
+new MutationObserver(render).observe(
+document.documentElement,
+{attributes:true,attributeFilter:["lang"]}
+);
+
+render();
+
+async function revoke(){
+
+let result=false;
+
+try{
+await deleteToken(messaging);
+result=true;
+}catch(error){
+console.warn("FCM deletion",error.code||error.message);
+}
+
+try{
+
+const subscription=await registration.pushManager.getSubscription();
+
+if(subscription){
+const unsubscribed=await subscription.unsubscribe();
+result=result||unsubscribed;
+}else{
+result=true;
+}
+
+}catch(error){
+console.warn("Push unsubscribe",error.message);
+}
+
+currentToken="";
+
+if(result){
+
+try{localStorage.removeItem(STORE);}catch{}
+
+cleanupFailed=false;
+
+say(
+"إشعارات الهاتف متوقفة",
+"Phone notifications disabled"
+);
+
+}else{
+
+cleanupFailed=true;
+
+say(
+"تعذر إيقاف الاشتراك؛ حاول مجدداً أو أوقف إشعارات LOISTE من إعدادات الهاتف.",
+"Could not unsubscribe. Retry or disable LOISTE notifications in phone settings."
+);
+
+}
+}
+
+async function reconcile(){
+
+if(!supported||busy||!loaded)return;
+
+const m=marker();
+
+if(m&&((ready&&!allowed)||m.uid!==uid||m.restaurant!==restaurant)){
+
+busy=true;
+render();
+
+try{
+await revoke();
+}finally{
+busy=false;
+render();
+}
+
+return;
+}
+
+if(!ready||!allowed||!matches()||currentToken||cleanupFailed)return;
+
+if(Notification.permission!=="granted"){
+
+busy=true;
+render();
+
+try{
+await revoke();
+}finally{
+busy=false;
+render();
+}
+
+return;
+}
+
+busy=true;
+render();
+
+const expected=authGeneration;
+
+try{
+
+const token=await getToken(messaging,{
+vapidKey:VAPID,
+serviceWorkerRegistration:registration
+});
+
+if(!token)throw Error("no-token");
+
+if(expected!==authGeneration||!allowed||!matches()){
+await revoke();
+return;
+}
+
+currentToken=token;
+
+say(
+"إشعارات الهاتف مفعّلة. جاهز لاختبار Firebase.",
+"Phone notifications enabled. Ready for Firebase testing."
+);
+
+}catch(error){
+
+console.warn("FCM",error.code||error.message);
+
+await revoke();
+
+if(!cleanupFailed)say(
+"تعذر استعادة الاشتراك. فعّله مرة أخرى.",
+"Could not restore subscription. Enable it again."
+);
+
+}finally{
+busy=false;
+render();
+}
+}
+
+onAuthStateChanged(auth,user=>{
+
+const g=++authGeneration;
+
+loaded=true;
+ready=false;
+allowed=false;
+uid=user?.uid||null;
+
+linkStop?.();
+linkStop=null;
+
+customerStop?.();
+customerStop=null;
+
+render();
+
+if(!uid){
+ready=true;
+reconcile();
+return;
+}
+
+reconcile();
+
+linkStop=onSnapshot(
+doc(db,"restaurants",restaurant,"links",uid),
+{includeMetadataChanges:true},
+snap=>{
+
+if(g!==authGeneration)return;
+
+if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+
+customerStop?.();
+customerStop=null;
+
+ready=false;
+allowed=false;
+
+render();
+
+if(!snap.exists()){
+ready=true;
+reconcile();
+render();
+return;
+}
+
+customerStop=onSnapshot(
+doc(db,"restaurants",restaurant,"customers",snap.data().customerId),
+{includeMetadataChanges:true},
+customer=>{
+
+if(g!==authGeneration||customer.metadata.fromCache||customer.metadata.hasPendingWrites)return;
+
+allowed=customer.exists()&&customer.data().marketing===true;
+
+ready=true;
+
+reconcile();
+render();
+
+},()=>{
+ready=true;
+allowed=false;
+reconcile();
+render();
+});
+
+},()=>{
+ready=true;
+allowed=false;
+reconcile();
+render();
+});
+
+});
+
+el("pushEnable").onclick=async()=>{
+
+if(!supported||!ready||!allowed||busy||marker())return;
+
+busy=true;
+render();
+
+const expected=authGeneration;
+
+try{
+
+const permission=await Notification.requestPermission();
+
+if(permission!=="granted"){
+
+say(
+"ما تم السماح بالإشعارات. راجع إعدادات الهاتف.",
+"Notifications were not allowed. Check phone settings."
+);
+
+return;
+}
+
+if(expected!==authGeneration||!allowed||!uid)return;
+
+localStorage.setItem(STORE,JSON.stringify({
+uid,
+restaurant
+}));
+
+const token=await getToken(messaging,{
+vapidKey:VAPID,
+serviceWorkerRegistration:registration
+});
+
+if(!token)throw Error("no-token");
+
+if(expected!==authGeneration||!allowed||!matches()){
+await revoke();
+return;
+}
+
+currentToken=token;
+
+say(
+"تم التفعيل. انسخ رمز جهازك لاختبار Firebase.",
+"Enabled. Copy your device token for the Firebase test."
+);
+
+}catch(error){
+
+console.warn("FCM",error.code||error.message);
+
+if(marker())await revoke();
+
+if(!cleanupFailed)say(
+"تعذر التفعيل. تحقق من تثبيت تطبيق الويب وإعدادات Firebase.",
+"Could not enable. Check web app installation and Firebase settings."
+);
+
+}finally{
+busy=false;
+render();
+reconcile();
+}
+
+};
+
+el("pushDisable").onclick=async()=>{
+
+if(busy||!supported)return;
+
+busy=true;
+render();
+
+try{
+await revoke();
+}finally{
+busy=false;
+render();
+}
+
+};
+
+el("pushCopy").onclick=async()=>{
+
+if(!currentToken||!allowed||!matches())return;
+
+try{
+
+await navigator.clipboard.writeText(currentToken);
+
+say(
+"تم نسخ رمز الاختبار. الصقه فقط في Firebase الخاص بك.",
+"Test token copied. Paste it only in your Firebase console."
+);
+
+}catch{
+
+window.prompt(
+tr("انسخ رمز اختبار جهازك","Copy your test device token"),
+currentToken
+);
+
+}
+
+};
+
+async function initialize(){
+
+try{
+
+if(!(await isSupported())){
+
+say(
+"إذا كنت على الآيفون، افتح الموقع من أيقونة الشاشة الرئيسية. أو استخدم متصفحاً يدعم Push.",
+"On iPhone, open LOISTE from the Home Screen. Otherwise use a Push-compatible browser."
+);
+
+return;
+}
+
+registration=await navigator.serviceWorker.register(
+"./firebase-messaging-sw.js",
+{scope:"./"}
+);
+
+const active=await navigator.serviceWorker.ready;
+
+if(active.scope!==registration.scope)throw Error("scope");
+
+registration=active;
+
+messaging=getMessaging(app);
+
+supported=true;
+
+onMessage(messaging,payload=>{
+
+if(!allowed||!matches()||Notification.permission!=="granted")return;
+
+if(!payload.notification)return;
+
+registration.showNotification(
+payload.notification.title||"LOISTE",
+{
+body:payload.notification.body||""
+}
+).catch(console.warn);
+
+});
+
+say(
+"اضغط تفعيل إشعارات الهاتف حتى يسمح النظام باستقبالها.",
+"Tap Enable phone notifications to grant permission."
+);
+
+reconcile();
+
+}catch(error){
+
+console.warn("Push initialization",error.code||error.message);
+
+say(
+"تعذر تشغيل استقبال الإشعارات. تأكد من رفع ملف Service Worker.",
+"Could not initialize notifications. Check the service worker file."
+);
+
+}finally{
+render();
+}
+
+}
+
+initialize();
+
+}
+
+if(document.readyState==="complete"){
+boot();
+}else{
+window.addEventListener("load",boot,{once:true});
+}
+
+</script>
 <style>
 :root{
 color-scheme:dark;
