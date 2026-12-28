@@ -1,0 +1,11 @@
+{
+  "id": "./index.html",
+  "name": "LOISTE Loyalty",
+  "short_name": "LOISTE",
+  "lang": "ar",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#101014",
+  "background_color": "#101014"
+}
