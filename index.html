@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LOISTE LOYALTY V2</title>
+<title>LOISTE LOYALTY V3</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
@@ -17,27 +18,35 @@ small{color:#aaa}
 .stats{display:flex;gap:12px;margin-top:18px}
 .stat{flex:1;background:#25252c;padding:18px;border-radius:14px;text-align:center}
 button{background:#FF7900;color:#101014;border:0;border-radius:12px;padding:15px;width:100%;font-size:16px;font-weight:bold;margin-top:12px;cursor:pointer}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .secondary{background:#292930;color:white}
 input{width:100%;padding:15px;margin-top:12px;border:1px solid #444;border-radius:12px;background:#101014;color:white;font-size:16px}
 footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
 #message{color:#FF7900;text-align:center}
 #results{max-height:300px;overflow:auto}
 .customerItem{text-align:start;background:#292930;color:white;overflow-wrap:anywhere}
+.reward{background:#25252c;border:1px solid #444;border-radius:16px;padding:20px;margin-top:20px}
+.reward h3{color:#FF7900;margin-top:0}
+.progress{height:12px;background:#393940;border-radius:20px;overflow:hidden;margin:15px 0}
+.progressFill{height:100%;width:0;background:#FF7900;border-radius:20px;transition:width .3s}
+.rewardReady{color:#69d98b}
+#rewardStatus{font-size:14px;line-height:1.6}
 [hidden]{display:none!important}
 </style>
 </head>
+
 <body>
 <main>
 
 <header>
 <h1>LOISTE</h1>
-<small>LOYALTY SYSTEM V2</small>
+<small>LOYALTY SYSTEM V3</small>
 <button class="secondary" id="lang">English / العربية</button>
 </header>
 
 <section class="card" id="login">
 <h2 id="loginTitle">تسجيل دخول الموظف</h2>
+
 <form id="loginForm">
 <input id="email" type="email" placeholder="Email" autocomplete="username" required>
 <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
@@ -69,8 +78,10 @@ footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
 </section>
 
 <section class="card" id="profile" hidden>
+
 <small>FLAME BURGER</small>
 <h2 id="customer"></h2>
+
 <div class="points">
 <span id="pointsLabel">رصيد النقاط</span>
 <strong id="points">0</strong>
@@ -78,22 +89,53 @@ footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
 </div>
 
 <div class="stats">
+
 <div class="stat">
 <small id="visitsLabel">عدد الزيارات</small>
 <h2 id="visits">0</h2>
 </div>
+
 <div class="stat">
 <small id="lastLabel">آخر زيارة</small>
 <p id="last">—</p>
 </div>
+
 </div>
 
-<button id="award" disabled>تسجيل زيارة +10 نقاط</button>
+<div class="reward">
+
+<h3 id="rewardTitle">🎁 المكافأة القادمة</h3>
+
+<strong id="rewardName">وجبة مجانية</strong>
+
+<p>
+<small id="rewardCost">100 نقطة</small>
+</p>
+
+<div class="progress" id="progressBar" role="progressbar" aria-label="Reward progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<div class="progressFill" id="progressFill"></div>
+</div>
+
+<p id="progressText">0 / 100</p>
+
+<p id="rewardStatus"></p>
+
+</div>
+
+<button id="award" disabled>
+تسجيل زيارة +10 نقاط
+</button>
+
+<button id="redeem" class="secondary" disabled>
+استبدال المكافأة
+</button>
+
 </section>
 
 </section>
 
 <p id="message" role="status"></p>
+
 <footer>POWERED BY LOISTE</footer>
 
 </main>
@@ -117,7 +159,8 @@ addDoc,
 onSnapshot,
 updateDoc,
 increment,
-serverTimestamp
+serverTimestamp,
+runTransaction
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -135,6 +178,8 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 
 const staffUID="0My1w9r3L1Wq5g6P10RyQWdKhkG3";
+
+const REWARD_POINTS=100;
 
 const customersRef=collection(
 db,"restaurants","flame-burger","customers"
@@ -155,21 +200,45 @@ function isStaff(){
 return auth.currentUser?.uid===staffUID;
 }
 
+function selectedCustomer(){
+return customers.find(c=>c.id===selectedId);
+}
+
 function msg(ar,en){
 status=[ar,en];
 el("message").textContent=status[english?1:0];
 }
 
 function buttons(){
-el("award").disabled=busy||!ready||!selectedId||!isStaff();
-el("create").disabled=creating||!ready||!isStaff();
+
+const c=selectedCustomer();
+
+const blocked=busy||creating||!ready||!c||!isStaff();
+
+el("award").disabled=blocked;
+
+el("create").disabled=
+creating||busy||!ready||!isStaff();
+
+el("redeem").disabled=
+blocked||!c||c.points<REWARD_POINTS;
+
+el("logout").disabled=busy||creating;
+
+el("redeem").textContent=
+c&&c.points>=REWARD_POINTS
+?(english?"Redeem reward 🎁":"استبدال المكافأة 🎁")
+:(english?"Redeem reward 🔒":"استبدال المكافأة 🔒");
+
 }
 
 function render(){
+
 document.documentElement.lang=english?"en":"ar";
 document.documentElement.dir=english?"ltr":"rtl";
 
 const labels={
+
 loginTitle:["تسجيل دخول الموظف","Staff login"],
 loginButton:["دخول","Sign in"],
 staffTitle:["واجهة الموظف","Staff dashboard"],
@@ -180,19 +249,28 @@ pointsLabel:["رصيد النقاط","Loyalty points"],
 visitsLabel:["عدد الزيارات","Total visits"],
 lastLabel:["آخر زيارة","Last visit"],
 award:["تسجيل زيارة +10 نقاط","Record visit +10 points"],
-logout:["تسجيل الخروج","Sign out"]
+logout:["تسجيل الخروج","Sign out"],
+rewardTitle:["🎁 المكافأة القادمة","🎁 Next reward"],
+rewardName:["وجبة مجانية","Free meal"],
+rewardCost:["100 نقطة","100 points"]
+
 };
 
 Object.keys(labels).forEach(id=>{
 el(id).textContent=labels[id][english?1:0];
 });
 
-el("newName").placeholder=english?"Customer name":"اسم الزبون";
-el("search").placeholder=english?"Search by name":"اكتب اسم الزبون";
+el("newName").placeholder=
+english?"Customer name":"اسم الزبون";
+
+el("search").placeholder=
+english?"Search by name":"اكتب اسم الزبون";
+
 el("message").textContent=status[english?1:0];
 
 showCustomers();
 showProfile();
+
 }
 
 el("lang").onclick=()=>{
@@ -201,6 +279,7 @@ render();
 };
 
 function showCustomers(){
+
 const q=el("search").value.trim().toLowerCase();
 
 const filtered=customers.filter(c=>
@@ -214,25 +293,37 @@ el("count").textContent=english?
 "عدد الزبائن: "+filtered.length;
 
 filtered.forEach(c=>{
+
 const button=document.createElement("button");
 
 button.className="customerItem";
+
 button.textContent=c.name+" — "+c.points+
 (english?" points":" نقطة");
 
 button.onclick=()=>{
-if(busy)return;
+
+if(busy||creating)return;
+
 selectedId=c.id;
+
 showProfile();
-el("profile").scrollIntoView({behavior:"smooth"});
+
+el("profile").scrollIntoView({
+behavior:"smooth"
+});
+
 };
 
 el("results").appendChild(button);
+
 });
+
 }
 
 function showProfile(){
-const c=customers.find(x=>x.id===selectedId);
+
+const c=selectedCustomer();
 
 el("profile").hidden=!c;
 
@@ -250,16 +341,54 @@ const date=c.lastVisit?.toDate?.();
 el("last").textContent=date?
 date.toLocaleDateString(english?"en-GB":"ar"):"—";
 
+const progress=Math.max(
+0,
+Math.min((c.points/REWARD_POINTS)*100,100)
+);
+
+el("progressFill").style.width=progress+"%";
+
+el("progressBar").setAttribute(
+"aria-valuenow",String(progress)
+);
+
+el("progressText").textContent=
+Math.min(c.points,REWARD_POINTS)+" / "+REWARD_POINTS;
+
+const remaining=Math.max(REWARD_POINTS-c.points,0);
+
+if(remaining===0){
+
+el("rewardStatus").textContent=english?
+"Your reward is ready!":
+"المكافأة جاهزة للاستبدال!";
+
+el("rewardStatus").className="rewardReady";
+
+}else{
+
+el("rewardStatus").textContent=english?
+remaining+" points until your reward":
+"باقي "+remaining+" نقطة للحصول على المكافأة";
+
+el("rewardStatus").className="";
+
+}
+
 buttons();
+
 }
 
 el("search").oninput=showCustomers;
 
 el("loginForm").onsubmit=async e=>{
+
 e.preventDefault();
+
 el("loginButton").disabled=true;
 
 try{
+
 await signInWithEmailAndPassword(
 auth,
 el("email").value.trim(),
@@ -269,10 +398,15 @@ el("password").value
 el("password").value="";
 
 }catch(error){
+
 msg("تعذر تسجيل الدخول","Sign-in failed");
+
 }finally{
+
 el("loginButton").disabled=false;
+
 }
+
 };
 
 onAuthStateChanged(auth,user=>{
@@ -285,19 +419,25 @@ unsubscribe=null;
 customers=[];
 selectedId=null;
 ready=false;
+
 el("dashboard").hidden=true;
 el("login").hidden=false;
 el("search").value="";
 el("newName").value="";
+
 render();
 buttons();
 
 if(!user)return;
 
 if(user.uid!==staffUID){
+
 msg("الحساب غير مخول","Unauthorized account");
+
 signOut(auth).catch(()=>{});
+
 return;
+
 }
 
 el("login").hidden=true;
@@ -306,7 +446,11 @@ el("dashboard").hidden=false;
 msg("جاري تحميل البيانات","Loading data");
 
 unsubscribe=onSnapshot(
+
 customersRef,
+
+{includeMetadataChanges:true},
+
 snapshot=>{
 
 customers=snapshot.docs.map(d=>({
@@ -320,7 +464,7 @@ String(a.name).localeCompare(String(b.name))
 
 ready=!snapshot.metadata.fromCache;
 
-if(status[1]==="Loading data" && ready){
+if(status[1]==="Loading data"&&ready){
 msg("","");
 }
 
@@ -329,19 +473,25 @@ showProfile();
 buttons();
 
 },
+
 error=>{
+
 ready=false;
 buttons();
+
 msg("تعذر قراءة البيانات","Database access failed");
+
 }
+
 );
 
 });
 
 el("newForm").onsubmit=async e=>{
+
 e.preventDefault();
 
-if(creating||!ready||!isStaff())return;
+if(creating||busy||!ready||!isStaff())return;
 
 const name=el("newName").value.trim();
 
@@ -353,33 +503,44 @@ buttons();
 try{
 
 const ref=await addDoc(customersRef,{
+
 name:name,
 points:0,
 visits:0,
 lastVisit:null
+
 });
 
 if(isStaff()){
+
 selectedId=ref.id;
+
 el("newName").value="";
 el("search").value="";
+
 showCustomers();
 showProfile();
 
 msg("تم تسجيل الزبون بنجاح","Customer registered");
+
 }
 
 }catch(error){
+
 msg("تعذر تسجيل الزبون","Could not register customer");
+
 }finally{
+
 creating=false;
 buttons();
+
 }
+
 };
 
 el("award").onclick=async()=>{
 
-if(busy||!ready||!selectedId||!isStaff())return;
+if(busy||creating||!ready||!selectedCustomer()||!isStaff())return;
 
 const targetId=selectedId;
 
@@ -389,9 +550,11 @@ buttons();
 try{
 
 await updateDoc(doc(customersRef,targetId),{
+
 points:increment(10),
 visits:increment(1),
 lastVisit:serverTimestamp()
+
 });
 
 msg(
@@ -400,20 +563,112 @@ msg(
 );
 
 }catch(error){
+
 msg("تعذر تسجيل الزيارة","Could not record visit");
+
 }finally{
+
 busy=false;
 buttons();
+
 }
+
+};
+
+el("redeem").onclick=async()=>{
+
+const c=selectedCustomer();
+
+if(busy||creating||!ready||!isStaff()||!c)return;
+
+if(c.points<REWARD_POINTS)return;
+
+const confirmed=confirm(
+
+english?
+
+"Redeem 100 points for a free meal for "+c.name+"?"
+
+:
+
+"تأكيد استبدال 100 نقطة مقابل وجبة مجانية للزبون "+c.name+"؟"
+
+);
+
+if(!confirmed)return;
+
+const targetRef=doc(customersRef,c.id);
+
+busy=true;
+buttons();
+
+try{
+
+await runTransaction(db,async transaction=>{
+
+const snapshot=await transaction.get(targetRef);
+
+if(!snapshot.exists()){
+throw new Error("customer-not-found");
+}
+
+const data=snapshot.data();
+
+if(data.points<REWARD_POINTS){
+throw new Error("insufficient-points");
+}
+
+transaction.update(targetRef,{
+
+points:data.points-REWARD_POINTS
+
+});
+
+});
+
+msg(
+
+"🎁 تم استبدال المكافأة وخصم 100 نقطة بنجاح",
+
+"🎁 Reward redeemed. 100 points deducted."
+
+);
+
+}catch(error){
+
+if(error.message==="insufficient-points"){
+
+msg("رصيد النقاط غير كافي","Insufficient points");
+
+}else{
+
+msg("تعذر استبدال المكافأة","Could not redeem reward");
+
+}
+
+}finally{
+
+busy=false;
+buttons();
+
+}
+
 };
 
 el("logout").onclick=async()=>{
 
+if(busy||creating)return;
+
 try{
+
 await signOut(auth);
+
 msg("تم تسجيل الخروج","Signed out");
+
 }catch(error){
+
 msg("تعذر تسجيل الخروج","Sign-out failed");
+
 }
 
 };
