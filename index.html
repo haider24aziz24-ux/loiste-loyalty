@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOISTE LOYALTY</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
+main{max-width:480px;margin:auto;padding:24px}
+header{text-align:center;padding:25px 0}
+h1{color:#FF7900;letter-spacing:5px;margin-bottom:5px}
+small{color:#aaa}
+.card{background:#1c1c22;border:1px solid #333;border-radius:22px;padding:24px;margin:18px 0}
+.points{text-align:center;background:linear-gradient(135deg,#FF7900,#b74700);border-radius:20px;padding:30px}
+.points strong{display:block;font-size:64px;margin:10px}
+.stats{display:flex;gap:12px;margin-top:18px}
+.stat{flex:1;background:#25252c;padding:18px;border-radius:14px;text-align:center}
+button{background:#FF7900;color:#101014;border:0;border-radius:12px;padding:15px;width:100%;font-size:16px;font-weight:bold;margin-top:12px;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:#292930;color:white}
+footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>LOISTE</h1>
+<small>LOYALTY SYSTEM</small>
+<button class="secondary" onclick="language()">English / العربية</button>
+</header>
+
+<section class="card">
+<small>FLAME BURGER</small>
+<h2 id="welcome">أهلاً بك</h2>
+<p>Demo Customer</p>
+
+<div class="points">
+<span id="pointsLabel">رصيد نقاطك</span>
+<strong id="points">0</strong>
+<span>LOYALTY POINTS</span>
+</div>
+
+<div class="stats">
+<div class="stat">
+<small id="visitsLabel">عدد الزيارات</small>
+<h2 id="visits">0</h2>
+</div>
+<div class="stat">
+<small id="lastLabel">آخر زيارة</small>
+<p id="last">—</p>
+</div>
+</div>
+</section>
+
+<button id="staffButton" class="secondary" onclick="toggleStaff()">واجهة الموظف التجريبية</button>
+
+<section class="card" id="staff" hidden>
+<h2 id="staffTitle">واجهة الموظف</h2>
+<p>Demo Customer</p>
+<button id="award" onclick="addVisit()">تسجيل زيارة +10 نقاط</button>
+<p id="message" role="status"></p>
+</section>
+
+<footer id="footer">نسخة تجريبية غير مرتبطة بقاعدة البيانات</footer>
+<footer>POWERED BY LOISTE</footer>
+</main>
+
+<script>
+let points=0,visits=0,english=false;
+let lastVisit=null;
+const el=id=>document.getElementById(id);
+
+function toggleStaff(){
+ el('staff').hidden=!el('staff').hidden;
+}
+
+function addVisit(){
+ if(el('award').disabled)return;
+ points+=10;
+ visits++;
+ lastVisit=new Date();
+ el('points').textContent=points;
+ el('visits').textContent=visits;
+ el('award').disabled=true;
+ render();
+}
+
+function language(){
+ english=!english;
+ render();
+}
+
+function render(){
+ document.documentElement.lang=english?'en':'ar';
+ document.documentElement.dir=english?'ltr':'rtl';
+ const labels={
+ welcome:['أهلاً بك','Welcome'],
+ pointsLabel:['رصيد نقاطك','Your points'],
+ visitsLabel:['عدد الزيارات','Total visits'],
+ lastLabel:['آخر زيارة','Last visit'],
+ staffButton:['واجهة الموظف التجريبية','Demo staff dashboard'],
+ staffTitle:['واجهة الموظف','Staff dashboard'],
+ award:['تسجيل زيارة +10 نقاط','Record visit +10 points'],
+ footer:['نسخة تجريبية غير مرتبطة بقاعدة البيانات','Demo — database not connected']
+ };
+ Object.keys(labels).forEach(id=>{
+ el(id).textContent=labels[id][english?1:0];
+ });
+ el('last').textContent=lastVisit?lastVisit.toLocaleDateString(english?'en-GB':'ar'):'—';
+ el('message').textContent=visits?(english?'Demo visit recorded':'تم تسجيل الزيارة التجريبية'):'';
+}
+</script>
+</body>
+</html>
