@@ -1,142 +1,429 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LOISTE LOYALTY V3</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>LOISTE LOYALTY V4</title>
 <style>
+:root{
+color-scheme:dark;
+--bg:#101014;
+--panel:#1b1b22;
+--line:#34343e;
+--accent:#ff7900;
+--muted:#a9a9b5;
+--green:#66dc96
+}
 *{box-sizing:border-box}
-body{margin:0;background:#101014;color:white;font-family:Arial,sans-serif}
-main{max-width:480px;margin:auto;padding:24px}
-header{text-align:center;padding:25px 0}
-h1{color:#FF7900;letter-spacing:5px;margin-bottom:5px}
-small{color:#aaa}
-.card{background:#1c1c22;border:1px solid #333;border-radius:22px;padding:24px;margin:18px 0}
-.points{text-align:center;background:linear-gradient(135deg,#FF7900,#b74700);border-radius:20px;padding:30px}
-.points strong{display:block;font-size:64px;margin:10px}
-.stats{display:flex;gap:12px;margin-top:18px}
-.stat{flex:1;background:#25252c;padding:18px;border-radius:14px;text-align:center}
-button{background:#FF7900;color:#101014;border:0;border-radius:12px;padding:15px;width:100%;font-size:16px;font-weight:bold;margin-top:12px;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-.secondary{background:#292930;color:white}
-input{width:100%;padding:15px;margin-top:12px;border:1px solid #444;border-radius:12px;background:#101014;color:white;font-size:16px}
-footer{text-align:center;color:#888;font-size:12px;margin-top:30px}
-#message{color:#FF7900;text-align:center}
-#results{max-height:300px;overflow:auto}
-.customerItem{text-align:start;background:#292930;color:white;overflow-wrap:anywhere}
-.reward{background:#25252c;border:1px solid #444;border-radius:16px;padding:20px;margin-top:20px}
-.reward h3{color:#FF7900;margin-top:0}
-.progress{height:12px;background:#393940;border-radius:20px;overflow:hidden;margin:15px 0}
-.progressFill{height:100%;width:0;background:#FF7900;border-radius:20px;transition:width .3s}
-.rewardReady{color:#69d98b}
-#rewardStatus{font-size:14px;line-height:1.6}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.6 system-ui,Arial,sans-serif}
+main{max-width:980px;margin:auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0 24px}
+h1{font-size:clamp(24px,6vw,36px);letter-spacing:4px;color:var(--accent);line-height:1;margin:0}
+header small{letter-spacing:1px}
+h2,h3,p{margin:0 0 12px}
+h2{font-size:23px}
+h3{font-size:17px}
+small,.muted{color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px;margin:12px 0}
+.narrow{max-width:500px;margin:12px auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.grid>.card{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.spread{justify-content:space-between}
+.row>button{flex:1}
+.stack{display:grid;gap:10px}
+.points{background:linear-gradient(125deg,#ffc070,#ff7900 68%,#ee5200);color:#181318;padding:22px;border-radius:20px;margin:16px 0;text-align:center}
+.points strong{display:block;font-size:clamp(46px,12vw,70px);line-height:1.2;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:#282830;border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:21px;margin-top:3px}
+input,select,textarea,button{font:inherit;border-radius:12px;min-height:44px}
+input,select,textarea{width:100%;border:1px solid #494954;background:#121218;color:white;padding:11px 13px}
+button{border:0;background:var(--accent);color:#161616;font-weight:750;padding:11px 16px;cursor:pointer}
+button:disabled{opacity:.42;cursor:not-allowed}
+.secondary{background:#30303a;color:#fff}
+.outline{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.danger{background:#46232e;color:#ffd2d4}
+.full{width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #ffbc79;outline-offset:3px}
+label{display:block;color:#ddd;font-size:14px}
+label input,label select,label textarea{margin-top:5px}
+.check{display:flex;gap:10px;align-items:center}
+.check input{width:22px;min-height:auto;accent-color:var(--accent)}
+.list{display:grid;gap:8px;max-height:320px;overflow:auto}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;padding:12px;background:#282830;border:1px solid transparent;color:#fff;overflow-wrap:anywhere}
+.item.selected{border-color:var(--accent)}
+.item span{color:var(--accent);white-space:nowrap}
+.history .entry{border-bottom:1px solid var(--line);padding:11px 0;display:flex;justify-content:space-between;gap:8px}
+.history .entry:last-child{border:0}
+.positive{color:var(--green)}
+.negative{color:#ffb1a2}
+.progress{height:10px;background:#393941;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress>div{background:var(--accent);height:100%;transition:width .25s}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:25px;padding:3px 12px;font-size:12px;color:var(--muted)}
+.qr{margin:12px auto;background:#fff;padding:12px;width:max-content;max-width:100%;border-radius:12px}
+.qr img,.qr canvas{max-width:100%;height:auto}
+.break{overflow-wrap:anywhere;word-break:break-word}
+.notice{border-inline-start:3px solid var(--accent);padding:10px 12px;background:#27212a;border-radius:8px;color:#ffd6b5;margin:12px 0}
+.status{position:sticky;bottom:10px;z-index:5;background:#2c2933;border:1px solid #625143;color:#ffd5a7;padding:12px 16px;border-radius:12px;box-shadow:0 6px 25px #0006}
+.status:empty{display:none}
+.error{color:#ffd2d2;border-color:#985252}
+.offer{padding:14px 0;border-bottom:1px solid var(--line)}
+.offer:last-child{border:0}
+footer{text-align:center;color:#888;font-size:12px;padding:24px 0}
+details summary{cursor:pointer;font-weight:bold}
 [hidden]{display:none!important}
+@media(max-width:480px){
+main{padding:14px 12px 36px}
+.card{padding:16px}
+.row>button{min-width:110px}
+}
 </style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
-
 <body>
 <main>
 
 <header>
-<h1>LOISTE</h1>
-<small>LOYALTY SYSTEM V3</small>
-<button class="secondary" id="lang">English / العربية</button>
+<div>
+<h1>LOISTE<span style="color:white">.</span></h1>
+<small>LOYALTY SYSTEM · V4</small>
+</div>
+<button id="language" class="outline">English</button>
 </header>
 
-<section class="card" id="login">
-<h2 id="loginTitle">تسجيل دخول الموظف</h2>
+<section id="loading" class="card narrow">
+<h2 data-ar="جاري الاتصال" data-en="Connecting">جاري الاتصال</h2>
+<p class="muted" data-ar="انتظر قليلاً..." data-en="Please wait...">انتظر قليلاً...</p>
+</section>
 
-<form id="loginForm">
-<input id="email" type="email" placeholder="Email" autocomplete="username" required>
-<input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-<button id="loginButton" type="submit">دخول</button>
+<section id="login" class="card narrow" hidden>
+<h2 data-ar="أهلاً بك" data-en="Welcome">أهلاً بك</h2>
+<p class="muted" data-ar="دخول الموظف أو الزبون إلى برنامج الولاء" data-en="Sign in to your loyalty account"></p>
+<form id="authForm" class="stack">
+<label>
+<span data-ar="البريد الإلكتروني" data-en="Email"></span>
+<input id="email" type="email" autocomplete="email" required>
+</label>
+<label>
+<span data-ar="كلمة المرور" data-en="Password"></span>
+<input id="password" type="password" autocomplete="current-password" required minlength="6">
+</label>
+<button id="loginButton" type="submit" data-ar="تسجيل الدخول" data-en="Sign in"></button>
+</form>
+
+<div class="stack" style="margin-top:10px">
+<button id="register" class="secondary" data-ar="إنشاء حساب زبون" data-en="Create customer account"></button>
+<button id="google" class="outline" data-ar="المتابعة باستخدام Google" data-en="Continue with Google"></button>
+<button id="resetPassword" class="secondary" data-ar="نسيت كلمة المرور" data-en="Reset password"></button>
+</div>
+
+<p class="muted" style="margin-top:15px" data-ar="نسخة تدريبية: استخدم حسابات وبيانات تجريبية فقط." data-en="Training version: use test accounts and data only."></p>
+</section>
+
+<section id="session" class="card" hidden>
+<div class="row spread">
+<div>
+<small id="roleLabel"></small>
+<h2 id="restaurantName" style="margin:0">FLAME BURGER</h2>
+<small id="online"></small>
+</div>
+<button id="logout" class="secondary" data-ar="تسجيل الخروج" data-en="Sign out"></button>
+</div>
+<p id="inactive" class="notice" hidden data-ar="المطعم متوقف حالياً. لا يمكن تسجيل زيارات أو مكافآت." data-en="This restaurant is inactive. Transactions are disabled."></p>
+</section>
+
+<section id="staffView" hidden>
+<div class="grid">
+<section class="card">
+<h2 data-ar="الزبائن" data-en="Customers"></h2>
+<div class="stats">
+<div class="stat">
+<small data-ar="عدد الزبائن" data-en="Customers"></small>
+<b id="countAll">0</b>
+</div>
+<div class="stat">
+<small data-ar="إجمالي الزيارات" data-en="Total visits"></small>
+<b id="visitsAll">0</b>
+</div>
+</div>
+<form id="newForm" class="stack" style="margin-top:16px">
+<label>
+<span data-ar="اسم الزبون الجديد" data-en="New customer name"></span>
+<input id="newName" maxlength="100" required>
+</label>
+<button id="create" disabled data-ar="إضافة زبون" data-en="Add customer"></button>
 </form>
 </section>
 
-<section id="dashboard" hidden>
-
 <section class="card">
-<small>FLAME BURGER</small>
-<h2 id="staffTitle">واجهة الموظف</h2>
-<button id="logout" class="secondary">تسجيل الخروج</button>
-</section>
-
-<section class="card">
-<h2 id="newTitle">تسجيل زبون جديد</h2>
-<form id="newForm">
-<input id="newName" placeholder="اسم الزبون" maxlength="100" required>
-<button id="create" type="submit" disabled>إضافة زبون</button>
+<h2 data-ar="البحث واختيار العضوية" data-en="Find a member"></h2>
+<input id="search" placeholder="الاسم أو رقم العضوية" autocomplete="off">
+<p class="muted" id="count"></p>
+<div id="results" class="list"></div>
+<form id="memberForm" class="stack" style="margin-top:12px">
+<label>
+<span data-ar="رقم العضوية أو رابط QR" data-en="Membership ID or QR link"></span>
+<input id="memberInput" dir="ltr" autocomplete="off" required>
+</label>
+<button id="findMember" type="submit" class="secondary" data-ar="فتح بطاقة العضوية" data-en="Open member"></button>
 </form>
+<p class="muted" style="margin-top:10px" data-ar="امسح QR الزبون بكاميرا الهاتف وافتح الرابط، أو الصق رقم العضوية هنا." data-en="Scan the customer's QR using the phone camera and open the link, or paste the member ID here."></p>
 </section>
+</div>
 
-<section class="card">
-<h2 id="searchTitle">البحث عن زبون</h2>
-<input id="search" placeholder="اكتب اسم الزبون">
-<p><small id="count"></small></p>
-<div id="results"></div>
-</section>
+<section id="profile" class="card" hidden>
+<div class="row spread">
+<div>
+<small data-ar="العضوية المحددة" data-en="Selected member"></small>
+<h2 id="customerName"></h2>
+</div>
+<span id="linkLabel" class="pill"></span>
+</div>
 
-<section class="card" id="profile" hidden>
-
-<small>FLAME BURGER</small>
-<h2 id="customer"></h2>
-
+<div class="grid">
+<div>
 <div class="points">
-<span id="pointsLabel">رصيد النقاط</span>
+<span data-ar="رصيد النقاط" data-en="Loyalty points"></span>
 <strong id="points">0</strong>
-<span>LOYALTY POINTS</span>
+<small style="color:#37271d">LOYALTY POINTS</small>
 </div>
 
 <div class="stats">
-
 <div class="stat">
-<small id="visitsLabel">عدد الزيارات</small>
-<h2 id="visits">0</h2>
+<small data-ar="الزيارات" data-en="Visits"></small>
+<b id="visits">0</b>
 </div>
-
 <div class="stat">
-<small id="lastLabel">آخر زيارة</small>
-<p id="last">—</p>
+<small data-ar="آخر زيارة" data-en="Last visit"></small>
+<b id="last" style="font-size:15px">—</b>
+</div>
 </div>
 
+<p class="muted break" id="memberId" dir="ltr" style="margin-top:12px"></p>
+<button class="outline full" id="copyMember" data-ar="نسخ رقم العضوية" data-en="Copy membership ID"></button>
 </div>
 
-<div class="reward">
-
-<h3 id="rewardTitle">🎁 المكافأة القادمة</h3>
-
-<strong id="rewardName">وجبة مجانية</strong>
-
-<p>
-<small id="rewardCost">100 نقطة</small>
-</p>
-
-<div class="progress" id="progressBar" role="progressbar" aria-label="Reward progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-<div class="progressFill" id="progressFill"></div>
+<div>
+<h3 id="rewardName"></h3>
+<div class="progress" role="progressbar" aria-label="Reward progress" aria-valuemin="0" aria-valuemax="100" id="rewardProgress">
+<div id="progressFill"></div>
 </div>
-
-<p id="progressText">0 / 100</p>
-
 <p id="rewardStatus"></p>
 
+<form id="awardForm" class="stack">
+<label>
+<span data-ar="رقم الفاتورة / الطلب الفريد" data-en="Unique receipt/order ID"></span>
+<input id="receipt" dir="ltr" maxlength="64" placeholder="20261228-001" required>
+</label>
+<button id="award" disabled></button>
+</form>
+
+<button id="redeem" class="secondary full" style="margin-top:10px" disabled data-ar="استبدال المكافأة" data-en="Redeem reward"></button>
+<p class="muted" style="margin-top:10px" data-ar="لا يمكن استخدام نفس رقم الفاتورة مرتين داخل المطعم." data-en="The same receipt ID cannot be used twice in this restaurant."></p>
+</div>
 </div>
 
-<button id="award" disabled>
-تسجيل زيارة +10 نقاط
-</button>
+<details id="linkPanel" style="margin-top:20px">
+<summary data-ar="ربط العضوية القديمة بحساب الزبون" data-en="Link an existing membership"></summary>
+<p class="muted" data-ar="اطلب رمز الحساب من الزبون وتحقق من هويته قبل الربط. الربط دائم في هذه النسخة." data-en="Ask the customer for their account code and verify their identity. Linking is permanent in this version."></p>
+<form id="linkForm" class="stack">
+<input id="linkUid" dir="ltr" autocomplete="off" required placeholder="Firebase account UID">
+<button id="linkMember" disabled data-ar="ربط الحساب" data-en="Link account"></button>
+</form>
+</details>
 
-<button id="redeem" class="secondary" disabled>
-استبدال المكافأة
-</button>
-
+<div style="margin-top:20px">
+<h3 data-ar="سجل العمليات" data-en="Transaction history"></h3>
+<div id="staffHistory" class="history"></div>
+</div>
 </section>
 
+<section id="managerView" hidden>
+<div class="grid">
+<section class="card">
+<h2 data-ar="إعدادات المطعم والمكافآت" data-en="Restaurant & rewards"></h2>
+<form id="settings" class="stack">
+<label>
+<span data-ar="اسم المطعم" data-en="Restaurant name"></span>
+<input id="settingName" maxlength="100" required>
+</label>
+<label>
+<span data-ar="النقاط لكل فاتورة" data-en="Points per receipt"></span>
+<input id="settingVisit" type="number" min="1" max="10000" required>
+</label>
+<label>
+<span data-ar="النقاط اللازمة للمكافأة" data-en="Reward point cost"></span>
+<input id="settingCost" type="number" min="1" max="1000000" required>
+</label>
+<label>
+<span data-ar="اسم المكافأة" data-en="Reward name"></span>
+<input id="settingReward" maxlength="100" required>
+</label>
+<label class="check">
+<input id="settingActive" type="checkbox">
+<span data-ar="الاشتراك فعّال" data-en="Restaurant active"></span>
+</label>
+<button id="saveConfig" data-ar="حفظ الإعدادات" data-en="Save settings"></button>
+</form>
 </section>
 
-<p id="message" role="status"></p>
+<section class="card">
+<h2 data-ar="نشر عرض داخل البطاقة" data-en="Publish in-card offer"></h2>
+<form id="offerForm" class="stack">
+<label>
+<span data-ar="عنوان العرض" data-en="Offer title"></span>
+<input id="offerTitle" maxlength="100" required>
+</label>
+<label>
+<span data-ar="التفاصيل" data-en="Details"></span>
+<textarea id="offerBody" maxlength="500" rows="3" required></textarea>
+</label>
+<label>
+<span data-ar="الجمهور" data-en="Audience"></span>
+<select id="audience">
+<option value="all" data-ar="الجميع" data-en="Everyone"></option>
+<option value="new" data-ar="زبائن جدد (≤ زيارة واحدة)" data-en="New (≤ 1 visit)"></option>
+<option value="regular" data-ar="دائمون (≥ 5 زيارات)" data-en="Regular (≥ 5 visits)"></option>
+<option value="near" data-ar="قريبون من المكافأة" data-en="Near reward"></option>
+<option value="inactive" data-ar="غائبون 30 يوماً" data-en="Absent 30 days"></option>
+</select>
+</label>
+<button id="publishOffer" data-ar="نشر العرض" data-en="Publish offer"></button>
+</form>
+<p class="muted" style="margin-top:10px" data-ar="عروض داخل البطاقة للمشتركين فقط؛ ليست رسائل Push خارج الموقع." data-en="In-card offers for opted-in members; not background push notifications."></p>
+<div id="managerOffers"></div>
+</section>
+</div>
+</section>
 
-<footer>POWERED BY LOISTE</footer>
+<section id="ownerView" class="card" hidden>
+<h2 data-ar="إدارة لويسته" data-en="LOISTE administration"></h2>
+<div class="grid">
+
+<div class="stack">
+<label>
+<span data-ar="المطاعم" data-en="Restaurants"></span>
+<select id="restaurantList"></select>
+</label>
+<button id="switchRestaurant" class="secondary" data-ar="فتح المطعم" data-en="Open restaurant"></button>
+
+<form id="restaurantForm" class="stack">
+<label>
+<span data-ar="معرّف مطعم جديد (إنجليزي)" data-en="New restaurant ID"></span>
+<input id="newRestaurantId" dir="ltr" pattern="[a-z0-9][a-z0-9\-]{0,62}" required placeholder="royal-cafe">
+</label>
+<label>
+<span data-ar="اسم المطعم الجديد" data-en="New restaurant name"></span>
+<input id="newRestaurantName" required maxlength="100">
+</label>
+<button data-ar="إنشاء مطعم مستقل" data-en="Create restaurant"></button>
+</form>
+</div>
+
+<div>
+<form id="staffForm" class="stack">
+<label>
+<span data-ar="رمز حساب الموظف" data-en="Staff account UID"></span>
+<input id="staffUid" dir="ltr" required>
+</label>
+<label>
+<span data-ar="الصلاحية" data-en="Role"></span>
+<select id="staffRole">
+<option value="staff" data-ar="موظف" data-en="Staff"></option>
+<option value="manager" data-ar="مدير المطعم" data-en="Manager"></option>
+</select>
+</label>
+<button data-ar="حفظ صلاحية الموظف" data-en="Save staff role"></button>
+</form>
+<div id="staffList" style="margin-top:12px"></div>
+</div>
+
+</div>
+</section>
+</section>
+
+<section id="joinView" class="card narrow" hidden>
+<h2 data-ar="انضم إلى برنامج الولاء" data-en="Join the loyalty program"></h2>
+
+<div class="notice" data-ar="إذا عندك عضوية قديمة، لا تنشئ عضوية ثانية. اعرض رمز حسابك للموظف حتى يربطها." data-en="Already a member? Don't create another card. Show your account code to staff to link your existing membership."></div>
+
+<form id="joinForm" class="stack">
+<label>
+<span data-ar="اسمك" data-en="Your name"></span>
+<input id="joinName" required maxlength="100" autocomplete="name">
+</label>
+<button id="joinButton" data-ar="إنشاء بطاقتي" data-en="Create my card"></button>
+</form>
+
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+
+<h3 data-ar="رمز حسابك للربط أو للموظف" data-en="Account code for staff or linking"></h3>
+<p id="accountCode" class="break muted" dir="ltr"></p>
+
+<button id="copyAccount" class="secondary full" data-ar="نسخ رمز الحساب" data-en="Copy account code"></button>
+<p class="muted" data-ar="منح صلاحية موظف يتم فقط بواسطة مالك لويسته." data-en="Staff access can only be granted by the LOISTE owner."></p>
+</section>
+
+<section id="customerView" class="narrow" hidden>
+<section class="card">
+<small data-ar="بطاقة الولاء الخاصة بك" data-en="Your loyalty card"></small>
+<h2 id="myName"></h2>
+
+<div class="points">
+<span data-ar="رصيد نقاطك" data-en="Your points"></span>
+<strong id="myPoints">—</strong>
+<small style="color:#37271d">LOYALTY POINTS</small>
+</div>
+
+<div class="stats">
+<div class="stat">
+<small data-ar="زياراتك" data-en="Visits"></small>
+<b id="myVisits">—</b>
+</div>
+<div class="stat">
+<small data-ar="آخر زيارة" data-en="Last visit"></small>
+<b id="myLast" style="font-size:15px">—</b>
+</div>
+</div>
+
+<h3 id="myReward" style="margin-top:18px"></h3>
+<div class="progress" role="progressbar" aria-label="Reward progress" aria-valuemin="0" aria-valuemax="100" id="myProgress">
+<div id="myFill"></div>
+</div>
+<p id="myRewardStatus"></p>
+
+<div id="qr" class="qr"></div>
+
+<p class="muted" style="text-align:center" data-ar="اعرض هذا الرمز للموظف عند الدفع" data-en="Show this code to staff at checkout"></p>
+<p id="myMemberId" class="break muted" dir="ltr" style="text-align:center"></p>
+
+<button id="copyMyId" class="secondary full" data-ar="نسخ رقم العضوية" data-en="Copy membership ID"></button>
+<button id="menuLink" class="outline full" style="margin-top:10px" hidden data-ar="فتح المنيو" data-en="Open menu"></button>
+</section>
+
+<section class="card">
+<h2 data-ar="العروض" data-en="Offers"></h2>
+<label class="check">
+<input id="optIn" type="checkbox" disabled>
+<span data-ar="أوافق على عرض الخصومات والعروض المخصصة داخل بطاقتي" data-en="I opt in to personalized offers inside my card"></span>
+</label>
+<p class="muted" data-ar="اختياري، يمكنك إلغاء الاشتراك في أي وقت. لا نرسل رسائل خارج الموقع." data-en="Optional, unsubscribe anytime. No messages are sent outside the site."></p>
+<div id="myOffers"></div>
+</section>
+
+<section class="card">
+<h2 data-ar="سجل النقاط والمكافآت" data-en="Points & rewards history"></h2>
+<div id="myHistory" class="history"></div>
+<p class="muted" data-ar="العمليات المسجلة قبل الترقية غير موجودة في هذا السجل، لكن رصيدك محفوظ." data-en="Pre-upgrade transactions are not in this history, but your balance is preserved."></p>
+</section>
+</section>
+
+<p id="status" class="status" role="status" aria-live="polite"></p>
+
+<footer>POWERED BY LOISTE · DEMO / نسخة تجريبية</footer>
 
 </main>
 
@@ -147,535 +434,1494 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase
 import {
 getAuth,
 signInWithEmailAndPassword,
+createUserWithEmailAndPassword,
 onAuthStateChanged,
-signOut
+signOut,
+GoogleAuthProvider,
+signInWithPopup,
+sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
 getFirestore,
 collection,
 doc,
+getDoc,
+getDocs,
+setDoc,
 addDoc,
-onSnapshot,
 updateDoc,
-increment,
+deleteDoc,
+onSnapshot,
+runTransaction,
 serverTimestamp,
-runTransaction
+query,
+where
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
-const firebaseConfig = {
-apiKey: "AIzaSyBYb-fDKcIsWJS75S-H6Dwh5PJ6U_kynw0",
-authDomain: "loiste-demo.firebaseapp.com",
-projectId: "loiste-demo",
-storageBucket: "loiste-demo.firebasestorage.app",
-messagingSenderId: "976686111197",
-appId: "1:976686111197:web:52133cc105235b9474fe34",
-measurementId: "G-7MSMQNKRL6"
+const config = {
+apiKey:"AIzaSyBYb-fDKcIsWJS75S-H6Dwh5PJ6U_kynw0",
+authDomain:"loiste-demo.firebaseapp.com",
+projectId:"loiste-demo",
+storageBucket:"loiste-demo.firebasestorage.app",
+messagingSenderId:"976686111197",
+appId:"1:976686111197:web:52133cc105235b9474fe34"
 };
 
-const app=initializeApp(firebaseConfig);
+const OWNER="0My1w9r3L1Wq5g6P10RyQWdKhkG3";
+
+const app=initializeApp(config);
 const auth=getAuth(app);
 const db=getFirestore(app);
 
-const staffUID="0My1w9r3L1Wq5g6P10RyQWdKhkG3";
+const params=new URLSearchParams(location.search);
+const validRid=/^[a-z0-9][a-z0-9-]{0,62}$/;
+const rid=validRid.test(params.get("r")||"")?params.get("r"):"flame-burger";
 
-const REWARD_POINTS=100;
+const restaurantRef=doc(db,"restaurants",rid);
+const sub=name=>collection(restaurantRef,name);
+const ref=(name,id)=>doc(sub(name),id);
 
-const customersRef=collection(
-db,"restaurants","flame-burger","customers"
-);
-
-const el=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);
 
 let english=false;
+let role="";
+let cfg=null;
 let customers=[];
-let selectedId=null;
-let unsubscribe=null;
-let busy=false;
-let creating=false;
+let selected=null;
+let myId=null;
+let myData=null;
+let offers=[];
+let staffHistory=[];
+let myHistory=[];
+let generation=0;
+let stops=[];
+let historyStop=null;
+let memberStop=null;
+let offerStop=null;
 let ready=false;
-let status=["",""];
+let busy=false;
+let authBusy=false;
+let message=["",""];
+let messageError=false;
 
-function isStaff(){
-return auth.currentUser?.uid===staffUID;
+const t=(a,b)=>english?b:a;
+const isOwner=()=>auth.currentUser?.uid===OWNER;
+const isStaff=()=>["owner","manager","staff"].includes(role);
+const isManager=()=>["owner","manager"].includes(role);
+const usable=()=>ready&&cfg?.active===true&&!busy;
+
+const defaults=d=>({
+...d,
+active:d.active??true,
+name:d.name??(rid==="flame-burger"?"FLAME BURGER":rid),
+pointsPerVisit:d.pointsPerVisit??10,
+rewardPoints:d.rewardPoints??100,
+rewardName:d.rewardName??"وجبة مجانية"
+});
+
+const validId=s=>typeof s==="string"&&s.length>0&&s.length<=128&&!s.includes("/")&&s!=="."&&s!=="..";
+
+function status(ar,en,error=false){
+message=[ar,en];
+messageError=error;
+$("status").textContent=t(ar,en);
+$("status").classList.toggle("error",error);
 }
 
-function selectedCustomer(){
-return customers.find(c=>c.id===selectedId);
+function fail(e){
+console.warn(e.code||e.message);
+
+const code=e.code||e.message||"";
+
+const m={
+"auth/invalid-credential":["البريد أو كلمة المرور غير صحيحة","Wrong email or password"],
+"auth/email-already-in-use":["الحساب موجود مسبقاً، سجل دخولك","Account already exists; sign in"],
+"auth/weak-password":["كلمة المرور ضعيفة","Password is too weak"],
+"auth/unauthorized-domain":["أضف نطاق GitHub Pages ضمن Authorized domains في Firebase","Add the GitHub Pages domain to Firebase Authorized domains"],
+"auth/popup-blocked":["المتصفح منع نافذة Google، استخدم البريد","Popup blocked; use email sign-in"],
+"permission-denied":["الصلاحيات لا تسمح بهذه العملية. تحقق من القواعد.","Permission denied. Check the rules."],
+"settings-changed":["إعدادات المكافأة تغيرت؛ راجعها وحاول مجدداً","Reward settings changed; review and retry"],
+"duplicate-receipt":["رقم الفاتورة مستخدم مسبقاً","Receipt already used"],
+"insufficient-points":["الرصيد غير كافٍ","Insufficient points"],
+"linked":["الحساب أو العضوية مرتبط بالفعل","Account or membership already linked"],
+"inactive":["المطعم متوقف","Restaurant inactive"],
+"not-found":["لم يتم العثور على السجل","Record not found"],
+"invalid-code":["الرمز غير صحيح","Invalid code"]
+};
+
+status(...(m[code]||[
+"تعذرت العملية. تحقق من الاتصال والإعدادات وحاول مرة أخرى.",
+"Operation failed. Check connection and settings, then retry."
+]),true);
 }
 
-function msg(ar,en){
-status=[ar,en];
-el("message").textContent=status[english?1:0];
+function date(v){
+const d=v?.toDate?.();
+return d?d.toLocaleDateString(english?"en-GB":"ar-IQ"):"—";
 }
 
-function buttons(){
-
-const c=selectedCustomer();
-
-const blocked=busy||creating||!ready||!c||!isStaff();
-
-el("award").disabled=blocked;
-
-el("create").disabled=
-creating||busy||!ready||!isStaff();
-
-el("redeem").disabled=
-blocked||!c||c.points<REWARD_POINTS;
-
-el("logout").disabled=busy||creating;
-
-el("redeem").textContent=
-c&&c.points>=REWARD_POINTS
-?(english?"Redeem reward 🎁":"استبدال المكافأة 🎁")
-:(english?"Redeem reward 🔒":"استبدال المكافأة 🔒");
-
+function make(tag,txt="",cls=""){
+const e=document.createElement(tag);
+e.textContent=txt;
+if(cls)e.className=cls;
+return e;
 }
 
-function render(){
+function hide(id,yes=true){
+$(id).hidden=yes;
+}
+
+function disable(id,yes=true){
+$(id).disabled=yes;
+}
+
+function watch(unsub){
+stops.push(unsub);
+return unsub;
+}
+
+function clearSession(){
+stops.forEach(f=>f());
+stops=[];
+historyStop?.();
+historyStop=null;
+memberStop?.();
+memberStop=null;
+offerStop?.();
+offerStop=null;
+
+customers=[];
+selected=null;
+myId=null;
+myData=null;
+offers=[];
+staffHistory=[];
+myHistory=[];
+cfg=null;
+role="";
+ready=false;
+busy=false;
+
+[
+"session",
+"staffView",
+"managerView",
+"ownerView",
+"joinView",
+"customerView",
+"profile",
+"login",
+"loading"
+].forEach(id=>hide(id));
+
+$("qr").replaceChildren();
+$("receipt").value="";
+$("linkUid").value="";
+$("search").value="";
+$("newName").value="";
+$("results").replaceChildren();
+$("staffHistory").replaceChildren();
+$("myHistory").replaceChildren();
+$("myOffers").replaceChildren();
+$("managerOffers").replaceChildren();
+$("staffList").replaceChildren();
+}
+
+function updateButtons(){
+
+let c=customers.find(x=>x.id===selected);
+
+disable("create",!usable()||!isStaff());
+disable("award",!usable()||!c||!isStaff());
+disable("redeem",!usable()||!c||!isStaff()||c.points<(cfg?.rewardPoints||100));
+disable("linkMember",!usable()||!c||!!c.ownerUid||!isStaff());
+disable("joinButton",!cfg?.active||busy);
+disable("optIn",!myData||busy);
+disable("logout",busy);
+disable("saveConfig",busy||!cfg||!isManager());
+disable("publishOffer",busy||!cfg?.active||!isManager());
+}
+
+function updateRestaurant(){
+
+if(!cfg)return;
+
+$("restaurantName").textContent=cfg.name;
+hide("inactive",cfg.active===true);
+
+$("award").textContent=t("تسجيل زيارة +","Record visit +")+cfg.pointsPerVisit+t(" نقطة"," points");
+$("rewardName").textContent=cfg.rewardName+" · "+cfg.rewardPoints+t(" نقطة"," points");
+$("myReward").textContent=$("rewardName").textContent;
+
+showProfile();
+showMyCard();
+updateButtons();
+}
+
+function populateConfig(){
+
+if(!cfg)return;
+
+$("settingName").value=cfg.name;
+$("settingVisit").value=cfg.pointsPerVisit;
+$("settingCost").value=cfg.rewardPoints;
+$("settingReward").value=cfg.rewardName;
+$("settingActive").checked=cfg.active;
+}
+
+function translate(){
 
 document.documentElement.lang=english?"en":"ar";
 document.documentElement.dir=english?"ltr":"rtl";
 
-const labels={
-
-loginTitle:["تسجيل دخول الموظف","Staff login"],
-loginButton:["دخول","Sign in"],
-staffTitle:["واجهة الموظف","Staff dashboard"],
-newTitle:["تسجيل زبون جديد","New customer"],
-create:["إضافة زبون","Add customer"],
-searchTitle:["البحث عن زبون","Find customer"],
-pointsLabel:["رصيد النقاط","Loyalty points"],
-visitsLabel:["عدد الزيارات","Total visits"],
-lastLabel:["آخر زيارة","Last visit"],
-award:["تسجيل زيارة +10 نقاط","Record visit +10 points"],
-logout:["تسجيل الخروج","Sign out"],
-rewardTitle:["🎁 المكافأة القادمة","🎁 Next reward"],
-rewardName:["وجبة مجانية","Free meal"],
-rewardCost:["100 نقطة","100 points"]
-
-};
-
-Object.keys(labels).forEach(id=>{
-el(id).textContent=labels[id][english?1:0];
+document.querySelectorAll("[data-ar]").forEach(x=>{
+x.textContent=t(x.dataset.ar,x.dataset.en);
 });
 
-el("newName").placeholder=
-english?"Customer name":"اسم الزبون";
+$("language").textContent=english?"العربية":"English";
 
-el("search").placeholder=
-english?"Search by name":"اكتب اسم الزبون";
+$("search").placeholder=t(
+"الاسم أو رقم العضوية",
+"Name or membership ID"
+);
 
-el("message").textContent=status[english?1:0];
+$("roleLabel").textContent=t(
+({
+owner:"مالك لويسته",
+manager:"مدير المطعم",
+staff:"موظف المطعم",
+customer:"عضو الولاء"
+})[role]||"",
+({
+owner:"LOISTE owner",
+manager:"Restaurant manager",
+staff:"Restaurant staff",
+customer:"Loyalty member"
+})[role]||""
+);
+
+status(...message,messageError);
+updateRestaurant();
+showCustomers();
+renderHistory("staffHistory",staffHistory);
+renderHistory("myHistory",myHistory);
+renderOffers();
+updateButtons();
+}
+
+$("language").onclick=()=>{
+english=!english;
+translate();
+};
+
+function goRestaurant(id){
+
+const u=new URL(location.href);
+u.search="";
+u.searchParams.set("r",id);
+u.searchParams.set("v","4");
+location.assign(u.toString());
+}
+
+async function copy(s){
+
+try{
+await navigator.clipboard.writeText(s);
+status("تم النسخ","Copied");
+
+}catch{
+window.prompt(t("انسخ النص","Copy this text"),s);
+}
+}
+
+function withAuth(fn){
+
+return async e=>{
+
+e?.preventDefault();
+
+if(authBusy)return;
+
+authBusy=true;
+
+["loginButton","register","google","resetPassword"].forEach(id=>disable(id));
+
+try{
+await fn();
+
+}catch(e){
+fail(e);
+
+}finally{
+authBusy=false;
+$("password").value="";
+["loginButton","register","google","resetPassword"].forEach(id=>disable(id,false));
+}
+};
+}
+
+$("authForm").onsubmit=withAuth(()=>signInWithEmailAndPassword(
+auth,
+$("email").value.trim(),
+$("password").value
+));
+
+$("register").onclick=withAuth(async()=>{
+
+if(!$("email").checkValidity()||!$("password").checkValidity()){
+throw new Error("invalid-code");
+}
+
+await createUserWithEmailAndPassword(
+auth,
+$("email").value.trim(),
+$("password").value
+);
+});
+
+$("google").onclick=withAuth(()=>signInWithPopup(auth,new GoogleAuthProvider()));
+
+$("resetPassword").onclick=withAuth(async()=>{
+
+if(!$("email").checkValidity()){
+throw new Error("invalid-code");
+}
+
+await sendPasswordResetEmail(auth,$("email").value.trim());
+
+status(
+"إذا الحساب موجود، راجع بريدك لإعادة كلمة المرور",
+"If the account exists, check your email for reset instructions"
+);
+});
+
+$("logout").onclick=async()=>{
+
+if(busy)return;
+
+try{
+await signOut(auth);
+status("تم تسجيل الخروج","Signed out");
+
+}catch(e){
+fail(e);
+}
+};
+
+onAuthStateChanged(auth,async user=>{
+
+const g=++generation;
+
+clearSession();
+
+if(!user){
+hide("login",false);
+return;
+}
+
+hide("loading",false);
+status("","");
+
+try{
+
+let snap=await getDoc(restaurantRef);
+
+if(g!==generation)return;
+
+if(!snap.exists()&&user.uid===OWNER&&rid==="flame-burger"){
+
+await runTransaction(db,async tx=>{
+
+const current=await tx.get(restaurantRef);
+
+if(!current.exists()){
+tx.set(restaurantRef,{
+name:"FLAME BURGER",
+active:true,
+pointsPerVisit:10,
+rewardPoints:100,
+rewardName:"وجبة مجانية"
+});
+}
+
+});
+
+snap=await getDoc(restaurantRef);
+}
+
+if(g!==generation)return;
+
+if(!snap.exists())throw new Error("not-found");
+
+cfg=defaults(snap.data());
+
+let staffSnap=null;
+
+if(user.uid!==OWNER){
+staffSnap=await getDoc(ref("staff",user.uid));
+}
+
+if(g!==generation)return;
+
+role=user.uid===OWNER?"owner":staffSnap?.exists()?staffSnap.data().role:"customer";
+
+if(!["owner","manager","staff"].includes(role)){
+role="customer";
+}
+
+hide("loading");
+hide("session",false);
+translate();
+populateConfig();
+
+watch(onSnapshot(restaurantRef,s=>{
+
+if(g!==generation||!s.exists())return;
+
+cfg=defaults(s.data());
+updateRestaurant();
+
+if(role==="customer")syncOffers(g);
+
+renderOffers();
+
+},fail));
+
+if(isStaff()){
+startStaff(g);
+}else{
+startCustomer(g,user.uid);
+}
+
+}catch(e){
+
+if(g!==generation)return;
+
+hide("loading");
+hide("login",false);
+fail(e);
+await signOut(auth).catch(()=>{});
+}
+});
+
+function startStaff(g){
+
+hide("staffView",false);
+hide("managerView",!isManager());
+hide("ownerView",!isOwner());
+
+watch(onSnapshot(
+sub("customers"),
+{includeMetadataChanges:true},
+s=>{
+
+if(g!==generation)return;
+
+ready=!s.metadata.fromCache&&!s.metadata.hasPendingWrites;
+
+$("online").textContent=ready?
+t("متصل بقاعدة البيانات","Connected to database"):
+t("بانتظار الاتصال","Waiting for connection");
+
+customers=s.docs.map(d=>({
+...d.data(),
+id:d.id
+})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+
+const deep=params.get("member");
+
+if(!selected&&deep&&customers.some(c=>c.id===deep)){
+selectMember(deep,false);
+}
+
+showCustomers();
+showProfile();
+updateButtons();
+
+},e=>{
+ready=false;
+updateButtons();
+fail(e);
+}));
+
+if(isManager())startOffers(g);
+if(isOwner())loadOwner(g);
+}
+
+function showCustomers(){
+
+const q=$("search").value.trim().toLowerCase();
+
+const found=customers.filter(c=>
+String(c.name).toLowerCase().includes(q)||
+c.id.toLowerCase().includes(q)
+);
+
+$("countAll").textContent=customers.length;
+$("visitsAll").textContent=customers.reduce((sum,c)=>sum+Number(c.visits||0),0);
+
+$("count").textContent=t("عدد النتائج: ","Results: ")+found.length;
+
+$("results").replaceChildren();
+
+for(const c of found){
+
+const b=make("button","","item"+(selected===c.id?" selected":""));
+
+b.type="button";
+
+b.append(
+make("strong",c.name),
+make("span",c.points+t(" نقطة"," pts"))
+);
+
+b.onclick=()=>{
+if(!busy)selectMember(c.id,true);
+};
+
+$("results").append(b);
+}
+}
+
+$("search").oninput=showCustomers;
+
+function selectMember(id,scroll){
+
+if(!customers.some(c=>c.id===id)){
+status(
+"العضوية غير موجودة بهذا المطعم",
+"Member not found at this restaurant",
+true
+);
+return;
+}
+
+if(selected!==id){
+$("receipt").value="";
+$("linkUid").value="";
+}
+
+selected=id;
 
 showCustomers();
 showProfile();
 
-}
+historyStop?.();
+staffHistory=[];
+renderHistory("staffHistory",staffHistory);
 
-el("lang").onclick=()=>{
-english=!english;
-render();
-};
+const g=generation;
 
-function showCustomers(){
+historyStop=onSnapshot(
+query(sub("events"),where("customerId","==",id)),
+s=>{
 
-const q=el("search").value.trim().toLowerCase();
+if(g!==generation||selected!==id)return;
 
-const filtered=customers.filter(c=>
-String(c.name||"").toLowerCase().includes(q)
-);
-
-el("results").replaceChildren();
-
-el("count").textContent=english?
-"Customers: "+filtered.length:
-"عدد الزبائن: "+filtered.length;
-
-filtered.forEach(c=>{
-
-const button=document.createElement("button");
-
-button.className="customerItem";
-
-button.textContent=c.name+" — "+c.points+
-(english?" points":" نقطة");
-
-button.onclick=()=>{
-
-if(busy||creating)return;
-
-selectedId=c.id;
-
-showProfile();
-
-el("profile").scrollIntoView({
-behavior:"smooth"
-});
-
-};
-
-el("results").appendChild(button);
-
-});
-
-}
-
-function showProfile(){
-
-const c=selectedCustomer();
-
-el("profile").hidden=!c;
-
-if(!c){
-buttons();
-return;
-}
-
-el("customer").textContent=c.name;
-el("points").textContent=c.points;
-el("visits").textContent=c.visits;
-
-const date=c.lastVisit?.toDate?.();
-
-el("last").textContent=date?
-date.toLocaleDateString(english?"en-GB":"ar"):"—";
-
-const progress=Math.max(
-0,
-Math.min((c.points/REWARD_POINTS)*100,100)
-);
-
-el("progressFill").style.width=progress+"%";
-
-el("progressBar").setAttribute(
-"aria-valuenow",String(progress)
-);
-
-el("progressText").textContent=
-Math.min(c.points,REWARD_POINTS)+" / "+REWARD_POINTS;
-
-const remaining=Math.max(REWARD_POINTS-c.points,0);
-
-if(remaining===0){
-
-el("rewardStatus").textContent=english?
-"Your reward is ready!":
-"المكافأة جاهزة للاستبدال!";
-
-el("rewardStatus").className="rewardReady";
-
-}else{
-
-el("rewardStatus").textContent=english?
-remaining+" points until your reward":
-"باقي "+remaining+" نقطة للحصول على المكافأة";
-
-el("rewardStatus").className="";
-
-}
-
-buttons();
-
-}
-
-el("search").oninput=showCustomers;
-
-el("loginForm").onsubmit=async e=>{
-
-e.preventDefault();
-
-el("loginButton").disabled=true;
-
-try{
-
-await signInWithEmailAndPassword(
-auth,
-el("email").value.trim(),
-el("password").value
-);
-
-el("password").value="";
-
-}catch(error){
-
-msg("تعذر تسجيل الدخول","Sign-in failed");
-
-}finally{
-
-el("loginButton").disabled=false;
-
-}
-
-};
-
-onAuthStateChanged(auth,user=>{
-
-if(unsubscribe){
-unsubscribe();
-unsubscribe=null;
-}
-
-customers=[];
-selectedId=null;
-ready=false;
-
-el("dashboard").hidden=true;
-el("login").hidden=false;
-el("search").value="";
-el("newName").value="";
-
-render();
-buttons();
-
-if(!user)return;
-
-if(user.uid!==staffUID){
-
-msg("الحساب غير مخول","Unauthorized account");
-
-signOut(auth).catch(()=>{});
-
-return;
-
-}
-
-el("login").hidden=true;
-el("dashboard").hidden=false;
-
-msg("جاري تحميل البيانات","Loading data");
-
-unsubscribe=onSnapshot(
-
-customersRef,
-
-{includeMetadataChanges:true},
-
-snapshot=>{
-
-customers=snapshot.docs.map(d=>({
+staffHistory=s.docs.map(d=>({
 ...d.data(),
 id:d.id
 }));
 
-customers.sort((a,b)=>
-String(a.name).localeCompare(String(b.name))
-);
+renderHistory("staffHistory",staffHistory);
 
-ready=!snapshot.metadata.fromCache;
+},fail);
 
-if(status[1]==="Loading data"&&ready){
-msg("","");
+if(scroll)$("profile").scrollIntoView({behavior:"smooth"});
 }
 
-showCustomers();
-showProfile();
-buttons();
-
-},
-
-error=>{
-
-ready=false;
-buttons();
-
-msg("تعذر قراءة البيانات","Database access failed");
-
-}
-
-);
-
-});
-
-el("newForm").onsubmit=async e=>{
+$("memberForm").onsubmit=e=>{
 
 e.preventDefault();
 
-if(creating||busy||!ready||!isStaff())return;
-
-const name=el("newName").value.trim();
-
-if(!name||name.length>100)return;
-
-creating=true;
-buttons();
+let val=$("memberInput").value.trim();
 
 try{
 
-const ref=await addDoc(customersRef,{
+const u=new URL(val);
 
-name:name,
+if((u.searchParams.get("r")||"flame-burger")!==rid){
+status(
+"هذه العضوية لمطعم آخر",
+"This membership belongs to another restaurant",
+true
+);
+return;
+}
+
+val=u.searchParams.get("member")||"";
+
+}catch{}
+
+if(!validId(val))return fail(new Error("invalid-code"));
+
+selectMember(val,true);
+};
+
+function progress(c,bar,fill,label){
+
+const goal=cfg.rewardPoints;
+const pts=Number(c.points||0);
+const remaining=Math.max(goal-pts,0);
+const n=Math.max(0,Math.min(100,pts/goal*100));
+
+$(bar).setAttribute("aria-valuenow",String(n));
+$(fill).style.width=n+"%";
+
+$(label).textContent=remaining?
+t("باقي ","Remaining: ")+remaining+t(" نقطة للحصول على المكافأة"," points until your reward"):
+t("المكافأة جاهزة!","Reward ready!");
+}
+
+function showProfile(){
+
+const c=customers.find(x=>x.id===selected);
+
+hide("profile",!c||!isStaff());
+
+if(!c||!cfg)return updateButtons();
+
+$("customerName").textContent=c.name;
+$("points").textContent=c.points;
+$("visits").textContent=c.visits;
+$("last").textContent=date(c.lastVisit);
+$("memberId").textContent=c.id;
+
+$("linkLabel").textContent=c.ownerUid?
+t("حساب مرتبط","Account linked"):
+t("عضوية غير مرتبطة","Unlinked membership");
+
+hide("linkPanel",!!c.ownerUid);
+
+progress(c,"rewardProgress","progressFill","rewardStatus");
+
+updateButtons();
+}
+
+$("copyMember").onclick=()=>selected&&copy(selected);
+
+async function task(fn){
+
+if(busy)return;
+
+busy=true;
+updateButtons();
+
+try{
+await fn();
+
+}catch(e){
+fail(e);
+
+}finally{
+busy=false;
+updateButtons();
+}
+}
+
+$("newForm").onsubmit=e=>{
+
+e.preventDefault();
+
+if(!usable()||!isStaff())return;
+
+const name=$("newName").value.trim();
+
+if(!name)return;
+
+task(async()=>{
+
+const d=await addDoc(sub("customers"),{
+name,
 points:0,
 visits:0,
-lastVisit:null
+lastVisit:null,
+marketing:false
+});
+
+$("newName").value="";
+$("search").value="";
+selected=d.id;
+
+status("تم تسجيل الزبون","Customer created");
+
+if(!customers.some(c=>c.id===d.id)){
+
+const s=await getDoc(d);
+
+if(s.exists()){
+customers.push({...s.data(),id:s.id});
+}
+}
+
+selectMember(d.id,true);
+
+});
+};
+
+function normalizeReceipt(s){
+return s.trim()
+.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+.toUpperCase();
+}
+
+async function record(type,id,receipt){
+
+const cid=selected;
+
+if(!cid||!usable()||!isStaff())return;
+
+const c=customers.find(x=>x.id===cid);
+
+if(!c)return;
+
+const expected={...cfg};
+
+await task(async()=>{
+
+const eRef=ref("events",id);
+const cRef=ref("customers",cid);
+
+await runTransaction(db,async tx=>{
+
+const [rs,cs,es]=await Promise.all([
+tx.get(restaurantRef),
+tx.get(cRef),
+tx.get(eRef)
+]);
+
+if(!rs.exists()||rs.data().active===false)throw new Error("inactive");
+if(!cs.exists())throw new Error("not-found");
+if(es.exists())throw new Error("duplicate-receipt");
+
+const settings=defaults(rs.data());
+const data=cs.data();
+
+if(
+settings.pointsPerVisit!==expected.pointsPerVisit||
+settings.rewardPoints!==expected.rewardPoints||
+settings.rewardName!==expected.rewardName
+){
+throw new Error("settings-changed");
+}
+
+const delta=type==="visit"?
+settings.pointsPerVisit:
+-settings.rewardPoints;
+
+if(data.points+delta<0)throw new Error("insufficient-points");
+
+const change={
+points:data.points+delta,
+lastEventId:id
+};
+
+if(type==="visit"){
+change.visits=data.visits+1;
+change.lastVisit=serverTimestamp();
+}
+
+tx.update(cRef,change);
+
+tx.set(eRef,{
+customerId:cid,
+type,
+delta,
+createdAt:serverTimestamp(),
+staffUid:auth.currentUser.uid
+});
 
 });
 
-if(isStaff()){
+if(type==="visit")$("receipt").value="";
 
-selectedId=ref.id;
+status(
+type==="visit"?"تم تسجيل الزيارة والنقاط":"تم استبدال المكافأة",
+type==="visit"?"Visit and points recorded":"Reward redeemed"
+);
 
-el("newName").value="";
-el("search").value="";
-
-showCustomers();
-showProfile();
-
-msg("تم تسجيل الزبون بنجاح","Customer registered");
-
+});
 }
 
-}catch(error){
+$("awardForm").onsubmit=e=>{
 
-msg("تعذر تسجيل الزبون","Could not register customer");
+e.preventDefault();
 
-}finally{
+let receipt=normalizeReceipt($("receipt").value);
 
-creating=false;
-buttons();
+if(!/^[A-Z0-9_-]{1,64}$/.test(receipt)){
 
+status(
+"استخدم رقم فاتورة فريد بحروف إنجليزية وأرقام وشرطة",
+"Use a unique receipt ID with English letters, numbers or hyphens",
+true
+);
+
+return;
 }
 
+record("visit","visit-"+receipt,receipt);
 };
 
-el("award").onclick=async()=>{
+$("redeem").onclick=()=>{
 
-if(busy||creating||!ready||!selectedCustomer()||!isStaff())return;
+const c=customers.find(x=>x.id===selected);
 
-const targetId=selectedId;
+if(!c||!usable()||c.points<cfg.rewardPoints)return;
 
-busy=true;
-buttons();
+if(confirm(t(
+"خصم "+cfg.rewardPoints+" نقطة من "+c.name+" مقابل "+cfg.rewardName+"؟",
+"Redeem "+cfg.rewardPoints+" points for "+c.name+"?"
+))){
+record("reward","reward-"+crypto.randomUUID());
+}
+};
+
+$("linkForm").onsubmit=e=>{
+
+e.preventDefault();
+
+const c=customers.find(x=>x.id===selected);
+const uid=$("linkUid").value.trim();
+
+if(!c||c.ownerUid||!validId(uid)||!usable())return;
+
+if(!confirm(t(
+"هل تحققت من صاحب الحساب؟ الربط دائم.",
+"Have you verified the account holder? Linking is permanent."
+)))return;
+
+task(async()=>{
+
+const cRef=ref("customers",c.id);
+const lRef=ref("links",uid);
+
+await runTransaction(db,async tx=>{
+
+const [cs,ls]=await Promise.all([
+tx.get(cRef),
+tx.get(lRef)
+]);
+
+if(!cs.exists())throw new Error("not-found");
+if(cs.data().ownerUid||ls.exists())throw new Error("linked");
+
+tx.update(cRef,{ownerUid:uid});
+tx.set(lRef,{customerId:c.id});
+
+});
+
+$("linkUid").value="";
+
+status("تم ربط العضوية بالحساب","Membership linked");
+
+});
+};
+
+function renderHistory(id,items){
+
+const box=$(id);
+
+box.replaceChildren();
+
+if(!items.length){
+
+box.append(make(
+"p",
+t("لا توجد عمليات جديدة مسجلة","No new transactions recorded"),
+"muted"
+));
+
+return;
+}
+
+for(const x of [...items].sort((a,b)=>
+(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)
+).slice(0,100)){
+
+const r=make("div","","entry");
+const left=make("div");
+
+left.append(
+make("strong",x.type==="visit"?t("زيارة","Visit"):t("استبدال مكافأة","Reward redeemed")),
+make("div",date(x.createdAt)+(x.type==="visit"?" · "+x.id.slice(6):""),"muted break")
+);
+
+r.append(
+left,
+make("strong",(x.delta>0?"+":"")+x.delta,x.delta>0?"positive":"negative")
+);
+
+box.append(r);
+}
+}
+
+function startCustomer(g,uid){
+
+$("accountCode").textContent=uid;
+
+watch(onSnapshot(ref("links",uid),s=>{
+
+if(g!==generation)return;
+
+const next=s.exists()?s.data().customerId:null;
+
+if(next===myId&&memberStop)return;
+
+memberStop?.();
+memberStop=null;
+
+historyStop?.();
+historyStop=null;
+
+offerStop?.();
+offerStop=null;
+
+myId=next;
+myData=null;
+myHistory=[];
+offers=[];
+
+hide("joinView",!!next);
+hide("customerView",!next);
+
+if(!next){
+updateButtons();
+return;
+}
+
+memberStop=onSnapshot(
+ref("customers",next),
+{includeMetadataChanges:true},
+d=>{
+
+if(g!==generation||myId!==next)return;
+
+if(!d.exists())return fail(new Error("not-found"));
+
+myData={
+...d.data(),
+id:d.id
+};
+
+ready=!d.metadata.fromCache&&!d.metadata.hasPendingWrites;
+
+$("online").textContent=ready?
+t("متصل بقاعدة البيانات","Connected to database"):
+t("بانتظار الاتصال","Waiting for connection");
+
+showMyCard();
+syncOffers(g);
+
+},fail);
+
+historyStop=onSnapshot(
+query(sub("events"),where("customerId","==",next)),
+s=>{
+
+if(g!==generation||myId!==next)return;
+
+myHistory=s.docs.map(d=>({
+...d.data(),
+id:d.id
+}));
+
+renderHistory("myHistory",myHistory);
+
+},fail);
+
+},fail));
+}
+
+$("copyAccount").onclick=()=>auth.currentUser&&copy(auth.currentUser.uid);
+
+$("joinForm").onsubmit=e=>{
+
+e.preventDefault();
+
+if(role!=="customer"||!auth.currentUser||myId||!cfg?.active||busy)return;
+
+const uid=auth.currentUser.uid;
+const name=$("joinName").value.trim();
+
+if(!name)return;
+
+task(async()=>{
+
+const lRef=ref("links",uid);
+const cRef=ref("customers",uid);
+
+await runTransaction(db,async tx=>{
+
+const s=await tx.get(lRef);
+
+if(s.exists())throw new Error("linked");
+
+tx.set(cRef,{
+name,
+points:0,
+visits:0,
+lastVisit:null,
+ownerUid:uid,
+marketing:false
+});
+
+tx.set(lRef,{customerId:uid});
+
+});
+
+status("بطاقتك جاهزة","Your card is ready");
+
+});
+};
+
+function cardURL(id){
+
+const u=new URL(location.href);
+
+u.search="";
+u.hash="";
+u.searchParams.set("r",rid);
+u.searchParams.set("member",id);
+
+return u.href;
+}
+
+function showMyCard(){
+
+if(!myData||!cfg||role!=="customer")return;
+
+const c=myData;
+
+$("myName").textContent=c.name;
+$("myPoints").textContent=c.points;
+$("myVisits").textContent=c.visits;
+$("myLast").textContent=date(c.lastVisit);
+$("myMemberId").textContent=c.id;
+$("optIn").checked=c.marketing===true;
+
+progress(c,"myProgress","myFill","myRewardStatus");
+
+const url=cardURL(c.id);
+
+if($("qr").dataset.url!==url||!$("qr").childNodes.length){
+
+$("qr").replaceChildren();
+
+$("qr").dataset.url=window.QRCode?url:"";
+
+if(window.QRCode){
 
 try{
 
-await updateDoc(doc(customersRef,targetId),{
-
-points:increment(10),
-visits:increment(1),
-lastVisit:serverTimestamp()
-
+new window.QRCode($("qr"),{
+text:url,
+width:200,
+height:200,
+correctLevel:window.QRCode.CorrectLevel.M
 });
 
-msg(
-"تم تسجيل الزيارة وإضافة 10 نقاط",
-"Visit recorded. 10 points added."
+}catch{
+
+$("qr").textContent=t(
+"تعذر إنشاء QR، استخدم رقم العضوية",
+"QR unavailable; use member ID"
 );
-
-}catch(error){
-
-msg("تعذر تسجيل الزيارة","Could not record visit");
-
-}finally{
-
-busy=false;
-buttons();
-
 }
-
-};
-
-el("redeem").onclick=async()=>{
-
-const c=selectedCustomer();
-
-if(busy||creating||!ready||!isStaff()||!c)return;
-
-if(c.points<REWARD_POINTS)return;
-
-const confirmed=confirm(
-
-english?
-
-"Redeem 100 points for a free meal for "+c.name+"?"
-
-:
-
-"تأكيد استبدال 100 نقطة مقابل وجبة مجانية للزبون "+c.name+"؟"
-
-);
-
-if(!confirmed)return;
-
-const targetRef=doc(customersRef,c.id);
-
-busy=true;
-buttons();
-
-try{
-
-await runTransaction(db,async transaction=>{
-
-const snapshot=await transaction.get(targetRef);
-
-if(!snapshot.exists()){
-throw new Error("customer-not-found");
-}
-
-const data=snapshot.data();
-
-if(data.points<REWARD_POINTS){
-throw new Error("insufficient-points");
-}
-
-transaction.update(targetRef,{
-
-points:data.points-REWARD_POINTS
-
-});
-
-});
-
-msg(
-
-"🎁 تم استبدال المكافأة وخصم 100 نقطة بنجاح",
-
-"🎁 Reward redeemed. 100 points deducted."
-
-);
-
-}catch(error){
-
-if(error.message==="insufficient-points"){
-
-msg("رصيد النقاط غير كافي","Insufficient points");
 
 }else{
 
-msg("تعذر استبدال المكافأة","Could not redeem reward");
-
+$("qr").textContent=t(
+"رمز QR غير متاح؛ استخدم رقم العضوية",
+"QR unavailable; use member ID"
+);
+}
 }
 
-}finally{
+hide("menuLink",rid!=="flame-burger");
 
-busy=false;
-buttons();
-
+renderOffers();
+updateButtons();
 }
 
+$("copyMyId").onclick=()=>myId&&copy(myId);
+
+$("menuLink").onclick=()=>window.open(
+"https://sites.google.com/view/flame-burger-menu",
+"_blank",
+"noopener,noreferrer"
+);
+
+$("optIn").onchange=()=>{
+
+if(!myData||!myId||busy||role!=="customer")return;
+
+const value=$("optIn").checked;
+
+task(async()=>{
+
+await updateDoc(ref("customers",myId),{
+marketing:value
+});
+
+status(
+value?"تم تفعيل العروض":"تم إلغاء العروض",
+value?"Offers enabled":"Offers disabled"
+);
+
+}).finally(()=>showMyCard());
 };
 
-el("logout").onclick=async()=>{
+function eligible(o,c){
 
-if(busy||creating)return;
+const v=c.visits||0;
+const p=c.points||0;
+const ms=c.lastVisit?.toMillis?.();
 
-try{
-
-await signOut(auth);
-
-msg("تم تسجيل الخروج","Signed out");
-
-}catch(error){
-
-msg("تعذر تسجيل الخروج","Sign-out failed");
-
+return o.active&&(
+o.audience==="all"||
+(o.audience==="new"&&v<=1)||
+(o.audience==="regular"&&v>=5)||
+(o.audience==="near"&&p>=cfg.rewardPoints*.8&&p<cfg.rewardPoints)||
+(o.audience==="inactive"&&ms&&Date.now()-ms>=30*86400000)
+);
 }
 
+function syncOffers(g){
+
+if(myData?.marketing===true&&cfg?.active&&!offerStop){
+
+startOffers(g);
+
+}else if((!myData?.marketing||!cfg?.active)&&offerStop){
+
+offerStop();
+offerStop=null;
+offers=[];
+renderOffers();
+}
+}
+
+function startOffers(g){
+
+offerStop?.();
+
+offerStop=onSnapshot(sub("offers"),s=>{
+
+if(g!==generation)return;
+
+offers=s.docs.map(d=>({
+...d.data(),
+id:d.id
+})).sort((a,b)=>
+(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)
+);
+
+renderOffers();
+
+},fail);
+}
+
+function renderOffers(){
+
+const mine=$("myOffers");
+const admin=$("managerOffers");
+
+mine.replaceChildren();
+admin.replaceChildren();
+
+if(role==="customer"&&myData?.marketing&&cfg?.active){
+
+const available=offers.filter(o=>eligible(o,myData));
+
+if(!available.length){
+
+mine.append(make(
+"p",
+t("لا توجد عروض حالياً","No offers currently"),
+"muted"
+));
+}
+
+for(const o of available.slice(0,50)){
+
+const div=make("div","","offer");
+
+div.append(
+make("strong",o.title),
+make("p",o.body)
+);
+
+mine.append(div);
+}
+}
+
+if(isManager()){
+
+for(const o of offers){
+
+const div=make("div","","offer");
+
+div.append(
+make("strong",o.title),
+make("p",o.body,"muted"),
+make("small",o.audience+" · "+(o.active?t("فعّال","Active"):t("متوقف","Paused")))
+);
+
+const b=make(
+"button",
+o.active?t("إيقاف العرض","Pause offer"):t("إعادة تفعيل","Resume offer"),
+"secondary"
+);
+
+b.onclick=()=>task(async()=>{
+
+await updateDoc(ref("offers",o.id),{
+active:!o.active
+});
+
+status("تم تحديث العرض","Offer updated");
+
+});
+
+div.append(b);
+
+admin.append(div);
+}
+}
+}
+
+$("offerForm").onsubmit=e=>{
+
+e.preventDefault();
+
+if(!isManager()||!cfg?.active||busy)return;
+
+const title=$("offerTitle").value.trim();
+const body=$("offerBody").value.trim();
+
+if(!title||!body)return;
+
+task(async()=>{
+
+await addDoc(sub("offers"),{
+title,
+body,
+audience:$("audience").value,
+active:true,
+createdAt:serverTimestamp()
+});
+
+$("offerTitle").value="";
+$("offerBody").value="";
+
+status(
+"تم نشر العرض داخل البطاقة",
+"In-card offer published"
+);
+
+});
 };
 
-render();
-buttons();
+$("settings").onsubmit=e=>{
+
+e.preventDefault();
+
+if(!isManager()||busy)return;
+
+const d={
+name:$("settingName").value.trim(),
+active:$("settingActive").checked,
+pointsPerVisit:Number($("settingVisit").value),
+rewardPoints:Number($("settingCost").value),
+rewardName:$("settingReward").value.trim()
+};
+
+if(
+!d.name||
+!d.rewardName||
+!Number.isInteger(d.pointsPerVisit)||
+!Number.isInteger(d.rewardPoints)
+)return;
+
+task(async()=>{
+
+await setDoc(restaurantRef,d);
+
+status("تم حفظ إعدادات المطعم","Restaurant settings saved");
+
+});
+};
+
+function loadOwner(g){
+
+watch(onSnapshot(collection(db,"restaurants"),s=>{
+
+if(g!==generation)return;
+
+const sel=$("restaurantList");
+
+sel.replaceChildren();
+
+for(const d of s.docs){
+
+const o=make("option",d.data().name+" · "+d.id);
+
+o.value=d.id;
+
+sel.append(o);
+}
+
+sel.value=rid;
+
+},fail));
+
+watch(onSnapshot(sub("staff"),s=>{
+
+if(g!==generation)return;
+
+$("staffList").replaceChildren();
+
+for(const d of s.docs){
+
+const row=make("div","","offer");
+
+row.append(
+make("div",d.id,"muted break"),
+make("small",d.data().role)
+);
+
+const b=make(
+"button",
+t("إلغاء الصلاحية","Revoke"),
+"danger"
+);
+
+b.onclick=()=>{
+
+if(confirm(t(
+"إلغاء صلاحية هذا الحساب؟",
+"Revoke this account's role?"
+))){
+
+task(async()=>{
+
+await deleteDoc(d.ref);
+
+status("تم إلغاء الصلاحية","Role revoked");
+
+});
+}
+};
+
+row.append(b);
+$("staffList").append(row);
+}
+
+},fail));
+}
+
+$("switchRestaurant").onclick=()=>{
+
+if(isOwner()&&validRid.test($("restaurantList").value)){
+goRestaurant($("restaurantList").value);
+}
+};
+
+$("restaurantForm").onsubmit=e=>{
+
+e.preventDefault();
+
+if(!isOwner()||busy)return;
+
+const id=$("newRestaurantId").value.trim();
+const name=$("newRestaurantName").value.trim();
+
+if(!validRid.test(id)||!name)return;
+
+task(async()=>{
+
+const r=doc(db,"restaurants",id);
+
+await runTransaction(db,async tx=>{
+
+const s=await tx.get(r);
+
+if(s.exists())throw new Error("linked");
+
+tx.set(r,{
+name,
+active:true,
+pointsPerVisit:10,
+rewardPoints:100,
+rewardName:"وجبة مجانية"
+});
+
+});
+
+goRestaurant(id);
+
+});
+};
+
+$("staffForm").onsubmit=e=>{
+
+e.preventDefault();
+
+if(!isOwner()||busy)return;
+
+const uid=$("staffUid").value.trim();
+
+if(!validId(uid)||uid===OWNER)return;
+
+const newRole=$("staffRole").value;
+
+if(!confirm(t(
+"تأكيد منح هذه الصلاحية للحساب؟",
+"Confirm granting this account access?"
+)))return;
+
+task(async()=>{
+
+await setDoc(ref("staff",uid),{
+role:newRole
+});
+
+$("staffUid").value="";
+
+status("تم حفظ صلاحية الموظف","Staff role saved");
+
+});
+};
+
+translate();
+
+window.addEventListener("load",()=>showMyCard());
+
+window.addEventListener("offline",()=>{
+
+ready=false;
+updateButtons();
+
+status(
+"انقطع الاتصال، لا تسجل عملية حتى يعود الإنترنت",
+"Offline. Wait before recording a transaction.",
+true
+);
+});
 
 </script>
+
+<script>
+setTimeout(()=>{
+if(!document.getElementById("loading").hidden){
+document.getElementById("loading").querySelector("p").textContent=
+"إذا تأخر الاتصال، تحقق من الإنترنت أو إعدادات Firebase.";
+}
+},12000);
+</script>
+
 </body>
 </html>
